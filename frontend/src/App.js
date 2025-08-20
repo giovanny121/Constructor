@@ -231,7 +231,7 @@ const Header = () => {
               className={`nav-link admin-link ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
             >
               <Settings className="h-4 w-4" />
-              Administration
+              {t('admin')}
             </Link>
           </nav>
           
