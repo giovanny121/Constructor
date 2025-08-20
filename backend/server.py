@@ -287,10 +287,19 @@ async def create_news(news: NewsCreate, admin: str = Depends(get_current_admin))
     await db.news.insert_one(news_obj.dict())
     return news_obj
 
-@api_router.get("/admin/contacts")
+class Contact(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    email: str
+    subject: str
+    message: str
+    language: str = "en"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+@api_router.get("/admin/contacts", response_model=List[Contact])
 async def get_contacts(admin: str = Depends(get_current_admin)):
     contacts = await db.contacts.find().sort("created_at", -1).to_list(length=None)
-    return contacts
+    return [Contact(**contact) for contact in contacts]
 
 @api_router.delete("/admin/news/{news_id}")
 async def delete_news(news_id: str, admin: str = Depends(get_current_admin)):
