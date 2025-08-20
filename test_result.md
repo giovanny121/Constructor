@@ -197,8 +197,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Backend health and new endpoints"
-    - "Appointments status/reschedule flow"
+    - "News page content display issue"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -208,3 +207,5 @@ agent_communication:
     message: "Please run backend tests for new endpoints and flows. After green, I will trigger automated UI tests."
   - agent: "testing"
     message: "✅ ALL BACKEND TESTS PASSED (12/12)! Comprehensive testing completed: 1) Health check ✅ 2) Public endpoints (services, news, tourism) ✅ 3) Contact form with spam detection ✅ 4) Appointments booking ✅ 5) Admin auth with default credentials ✅ 6) Admin dashboard, appointments, contacts, news management ✅. Fixed news endpoint compatibility issue for mixed title formats. All APIs working correctly with proper error handling and response formats."
+  - agent: "testing"
+    message: "🎯 COMPREHENSIVE UI TESTING COMPLETED (87.5% success rate): ✅ Home navigation (5/5 links working) ✅ Tourism page (2 attractions, filters functional) ✅ Contact form (realistic data submission, honeypot protection working) ✅ Admin portal (login successful, dashboard with stats, all 6 tabs accessible) ❌ CRITICAL ISSUE: News page loads but shows no content - backend may not be returning data or frontend not displaying properly. Fixed JavaScript errors in AdminPortal.js (missing NewsTab/ContactsTab components). Overall: EXCELLENT functionality with one critical news display issue."
