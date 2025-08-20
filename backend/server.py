@@ -572,6 +572,19 @@ async def book_appointment(appointment: Appointment):
         "status": "scheduled"
     }
 
+# Utility: logging notifications instead of sending
+async def log_notification(event: str, payload: dict):
+    try:
+        await db.notifications.insert_one({
+            "id": str(uuid.uuid4()),
+            "event": event,
+            "payload": payload,
+            "created_at": datetime.now(timezone.utc)
+        })
+        logging.info(f"[NOTIFY] {event}: {json.dumps(payload, default=str)[:500]}")
+    except Exception as e:
+        logging.error(f"Failed to log notification: {e}")
+
 # Admin endpoints
 @api_router.get("/admin/dashboard")
 async def get_admin_dashboard(admin: str = Depends(get_current_admin)):
