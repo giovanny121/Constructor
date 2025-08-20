@@ -515,9 +515,26 @@ async def get_analytics_overview():
 async def get_admin_dashboard(admin: str = Depends(get_current_admin)):
     overview = await get_analytics_overview()
     
-    # Recent activities
+    # Recent activities - convert ObjectId to strings
     recent_requests = await db.service_requests.find().sort("submission_date", -1).limit(5).to_list(5)
     recent_contacts = await db.contacts.find().sort("created_at", -1).limit(5).to_list(5)
+    
+    # Convert ObjectIds to strings for JSON serialization
+    for req in recent_requests:
+        if "_id" in req:
+            del req["_id"]
+        # Convert datetime objects to ISO strings
+        for key, value in req.items():
+            if isinstance(value, datetime):
+                req[key] = value.isoformat()
+    
+    for contact in recent_contacts:
+        if "_id" in contact:
+            del contact["_id"]
+        # Convert datetime objects to ISO strings
+        for key, value in contact.items():
+            if isinstance(value, datetime):
+                contact[key] = value.isoformat()
     
     return {
         "overview": overview,
@@ -525,7 +542,7 @@ async def get_admin_dashboard(admin: str = Depends(get_current_admin)):
         "recent_contacts": recent_contacts,
         "admin_info": {
             "username": admin,
-            "last_login": datetime.now(timezone.utc),
+            "last_login": datetime.now(timezone.utc).isoformat(),
             "active_sessions": 1
         }
     }
