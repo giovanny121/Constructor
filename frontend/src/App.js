@@ -1382,6 +1382,7 @@ function App() {
                 <Route path="/services" element={<ServicesPage />} />
                 <Route path="/tourism" element={<TourismPage />} />
                 <Route path="/news" element={<NewsPage />} />
+                <Route path="/news/:slug" element={<NewsDetailPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/admin/*" element={<AdminPortal />} />
               </Routes>
