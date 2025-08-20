@@ -7,7 +7,7 @@ import { Badge } from "./ui/badge";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { useLanguage } from "../App";
+import { useLanguage } from "../contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -55,6 +55,8 @@ export const NewsPage = () => {
           </SelectContent>
         </Select>
       </div>
+
+      <div className="mb-4 text-sm text-gray-500">Articles trouvés: {items.length}</div>
 
       {loading ? (
         <div className="loading-container"><div className="loading-spinner" /><p>Chargement...</p></div>
@@ -228,6 +230,41 @@ export const ContactPage = () => {
   const [result, setResult] = useState(null);
   const [hp, setHp] = useState(""); // honeypot
 
+  useEffect(() => {
+    // Inject Leaflet assets if not already present
+    const ensureLeaflet = async () => {
+      const hasCss = !!document.querySelector('link[data-leaflet]');
+      const hasJs = !!document.querySelector('script[data-leaflet]');
+      if (!hasCss) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        link.setAttribute('data-leaflet', '1');
+        document.head.appendChild(link);
+      }
+      if (!hasJs) {
+        await new Promise((resolve) => {
+          const script = document.createElement('script');
+          script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+          script.async = true;
+          script.defer = true;
+          script.setAttribute('data-leaflet', '1');
+          script.onload = resolve;
+          document.body.appendChild(script);
+        });
+      }
+      // Initialize map
+      if (window.L && document.getElementById('leaflet-map')) {
+        const map = window.L.map('leaflet-map').setView([41.9109, 12.4818], 12); // Rome
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        window.L.marker([41.9109, 12.4818]).addTo(map).bindPopup('Ambassade RDC en Italie');
+      }
+    };
+    ensureLeaflet();
+  }, []);
+
   const onSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -280,10 +317,7 @@ export const ContactPage = () => {
           <Card className="map-card mt-6">
             <CardHeader><CardTitle>Localisation</CardTitle></CardHeader>
             <CardContent>
-              <div className="map-placeholder">
-                <div>Carte interactive (Leaflet) à intégrer (sans clé) – version placeholder</div>
-                <div className="text-sm text-gray-600">Nous l'activons après livraison UI (performances)</div>
-              </div>
+              <div id="leaflet-map" style={{width:'100%', height:'250px', borderRadius: '12px'}} />
             </CardContent>
           </Card>
         </div>
