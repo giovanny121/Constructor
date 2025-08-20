@@ -6,15 +6,11 @@ import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
-import { useContext } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { useLanguage } from "../App";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
-
-// Simple Language Context proxy (App provides it)
-const LanguageContext = React.createContext({ language: "fr", t: (k) => k });
-const useLanguage = () => useContext(LanguageContext);
 
 export const NewsPage = () => {
   const { language } = useLanguage();
