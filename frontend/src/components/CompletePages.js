@@ -232,7 +232,7 @@ export const TourismPage = () => {
 
 export const ContactPage = () => {
   const { language } = useLanguage();
-  const [form, setForm] = useState({ full_name: "", email: "", phone: "", subject: "", message: "", department: "general", priority: "normal", language });
+  const [form, setForm] = useState({ type: 'general', full_name: "", email: "", phone: "", subject: "", message: "", department: "general", priority: "normal", language });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [hp, setHp] = useState(""); // honeypot
