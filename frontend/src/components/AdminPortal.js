@@ -950,6 +950,18 @@ const AdminDashboard = ({ user, onLogout }) => {
           <MediaManagement />
         </TabsContent>
 
+        <TabsContent value="calendar">
+          <CalendarTab />
+        </TabsContent>
+
+        <TabsContent value="home">
+          <HomeContentTab />
+        </TabsContent>
+
+        <TabsContent value="tourism">
+          <TourismTab />
+        </TabsContent>
+
         <TabsContent value="appointments">
           <AppointmentsTab />
         </TabsContent>
