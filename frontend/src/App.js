@@ -107,10 +107,14 @@ const translations = {
 
 // Providers
 const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState('fr'); // French as default
+  const [language, setLanguage] = useState(() => localStorage.getItem('siteLanguage') || 'fr');
   
+  useEffect(() => {
+    localStorage.setItem('siteLanguage', language);
+  }, [language]);
+
   const t = (key) => {
-    return translations[language][key] || translations['fr'][key] || key;
+    return (translations[language] && translations[language][key]) || (translations['fr'] && translations['fr'][key]) || key;
   };
   
   return (
