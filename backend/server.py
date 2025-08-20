@@ -443,6 +443,62 @@ async def initialize_system():
         await db.tourism_attractions.insert_many(sample_attractions)
         print("✅ Tourisme d'exemple créé")
 
+    # Seed media albums for homepage and tourism if empty
+    if await db.media_files.count_documents({}) == 0:
+        seed_media = [
+            MediaFile(
+                filename="remote",
+                original_filename="home-hero-1.jpg",
+                file_path="remote",
+                file_url="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=1600",
+                file_type="image",
+                mime_type="image/jpeg",
+                file_size=0,
+                category="homepage",
+                album="home_hero",
+                featured=True,
+                order=1,
+                alt_text={"fr":"Ambassade RDC en Italie - Accueil","en":"DRC Embassy Italy - Home","it":"Ambasciata RDC Italia - Home"},
+                caption={"fr":"Bienvenue sur le site officiel","en":"Welcome to the official website","it":"Benvenuti sul sito ufficiale"},
+                uploaded_by="system"
+            ).dict(),
+            MediaFile(
+                filename="remote",
+                original_filename="ambassador.jpg",
+                file_path="remote",
+                file_url="https://images.unsplash.com/photo-1736501964857-842b7e226342?w=1200",
+                file_type="image",
+                mime_type="image/jpeg",
+                file_size=0,
+                category="ambassador",
+                album="ambassador",
+                featured=True,
+                order=1,
+                alt_text={"fr":"Son Excellence l'Ambassadeur","en":"His Excellency the Ambassador","it":"Sua Eccellenza l'Ambasciatore"},
+                caption={"fr":"Représentation officielle en Italie","en":"Official representation in Italy","it":"Rappresentanza ufficiale in Italia"},
+                uploaded_by="system"
+            ).dict(),
+            MediaFile(
+                filename="remote",
+                original_filename="tourism-nature-1.jpg",
+                file_path="remote",
+                file_url="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1400",
+                file_type="image",
+                mime_type="image/jpeg",
+                file_size=0,
+                category="tourism",
+                album="tourism_nature",
+                featured=True,
+                order=1,
+                alt_text={"fr":"Beauté naturelle de la RDC","en":"DRC Natural Beauty","it":"Bellezza naturale della RDC"},
+                caption={"fr":"Chutes et paysages","en":"Falls and landscapes","it":"Cascate e paesaggi"},
+                uploaded_by="system"
+            ).dict()
+        ]
+        await db.media_files.insert_many(seed_media)
+        print("✅ Médias d'exemple (albums) créés")
+
+
 # Authentication endpoints
 @api_router.post("/auth/login")
 async def login(credentials: AdminLogin):
