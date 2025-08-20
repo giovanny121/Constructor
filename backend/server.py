@@ -375,6 +375,59 @@ async def initialize_system():
         
         print("✅ Contenu par défaut créé")
 
+    # Initialize sample news and tourism content if empty
+    if await db.news.count_documents({}) == 0:
+        sample_news = [
+            NewsArticle(
+                title={"fr": "Amélioration des Services Consulaires 2025", "en": "Consular Services Improvements 2025", "it": "Miglioramenti dei Servizi Consolari 2025"},
+                slug="amelioration-services-consulaires-2025",
+                excerpt={"fr": "L'Ambassade annonce des améliorations significatives de ses services.", "en": "The Embassy announces significant enhancements.", "it": "L'Ambasciata annuncia miglioramenti significativi."},
+                content={"fr": "Détails complets des améliorations des services...", "en": "Full details of service enhancements...", "it": "Dettagli completi dei miglioramenti..."},
+                author="Ambassade RDC",
+                category="annonce",
+                status="published",
+                featured=True,
+                publish_date=datetime.now(timezone.utc),
+                featured_image="https://images.unsplash.com/photo-1573181759662-1c146525b21f?w=800"
+            ).dict(),
+            NewsArticle(
+                title={"fr": "Sommet Économique Congo-Italie 2025", "en": "Congo-Italy Economic Summit 2025", "it": "Vertice Economico Congo-Italia 2025"},
+                slug="sommet-economique-congo-italie-2025",
+                excerpt={"fr": "Participation de l'Ambassadeur au sommet.", "en": "Ambassador's participation in the summit.", "it": "Partecipazione dell'Ambasciatore al vertice."},
+                content={"fr": "Le sommet vise à renforcer les relations...", "en": "The summit aims to strengthen relations...", "it": "Il vertice mira a rafforzare le relazioni..."},
+                author="Ambassade RDC",
+                category="diplomatique",
+                status="published",
+                featured=False,
+                publish_date=datetime.now(timezone.utc),
+                featured_image="https://images.unsplash.com/photo-1713930517076-18a9fd284cfb?w=800"
+            ).dict(),
+        ]
+        await db.news.insert_many(sample_news)
+        print("✅ Actualités d'exemple créées")
+
+    if await db.tourism_attractions.count_documents({}) == 0:
+        sample_attractions = [
+            TourismAttraction(
+                title={"fr": "Parc National des Virunga", "en": "Virunga National Park", "it": "Parco Nazionale dei Virunga"},
+                description={"fr": "Un site du patrimoine mondial connu pour ses gorilles de montagne.", "en": "A UNESCO World Heritage Site known for mountain gorillas.", "it": "Sito del patrimonio mondiale famoso per i gorilla di montagna."},
+                location="Nord-Kivu, RDC",
+                category="wildlife",
+                images=["https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=1000"],
+                featured=True
+            ).dict(),
+            TourismAttraction(
+                title={"fr": "Chutes de la Lofoi", "en": "Lofoi Falls", "it": "Cascate Lofoi"},
+                description={"fr": "Parmi les plus hautes chutes d'Afrique centrale.", "en": "Among the highest waterfalls in Central Africa.", "it": "Tra le cascate più alte dell'Africa centrale."},
+                location="Katanga, RDC",
+                category="nature",
+                images=["https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1000"],
+                featured=False
+            ).dict(),
+        ]
+        await db.tourism_attractions.insert_many(sample_attractions)
+        print("✅ Tourisme d'exemple créé")
+
 # Authentication endpoints
 @api_router.post("/auth/login")
 async def login(credentials: AdminLogin):
