@@ -177,7 +177,7 @@ export const TourismPage = () => {
         <div className="tourism-filters">
           <div className="filter-categories">
             {[
-              ["", "Tous"],
+              ["all", "Tous"],
               ["wildlife", "Faune"],
               ["nature", "Nature"],
               ["culture", "Culture"],
