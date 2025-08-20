@@ -3,6 +3,9 @@ import { BrowserRouter, Routes, Route, Link, useNavigate, useLocation } from 're
 import axios from 'axios';
 import './App.css';
 
+// Import components
+import AdminPortal from './components/AdminPortal';
+
 // Import UI components
 import { Button } from './components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
