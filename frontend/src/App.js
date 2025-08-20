@@ -210,7 +210,7 @@ const Header = () => {
               className={`nav-link ${location.pathname === '/tourism' ? 'active' : ''}`}
             >
               <Mountain className="h-4 w-4" />
-              Tourisme
+              {t('tourism')}
             </Link>
             <Link 
               to="/news" 
