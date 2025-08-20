@@ -169,14 +169,15 @@ const AdminDashboard = ({ user, onLogout }) => {
     }
   };
 
-  const handleFileUpload = async (file, category = 'general') => {
+  const handleFileUpload = async (file, category = 'general', album = 'general', alt = {fr:'',en:'',it:''}) => {
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('category', category);
-      formData.append('alt_text_fr', '');
-      formData.append('alt_text_en', '');
-      formData.append('alt_text_it', '');
+      formData.append('album', album);
+      formData.append('alt_text_fr', alt.fr || '');
+      formData.append('alt_text_en', alt.en || '');
+      formData.append('alt_text_it', alt.it || '');
 
       const token = localStorage.getItem('adminToken');
       const response = await axios.post(`${API}/admin/media/upload`, formData, {
