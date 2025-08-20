@@ -224,7 +224,7 @@ const Header = () => {
               className={`nav-link ${location.pathname === '/contact' ? 'active' : ''}`}
             >
               <MessageSquare className="h-4 w-4" />
-              Contact
+              {t('contact')}
             </Link>
             <Link 
               to="/admin" 
