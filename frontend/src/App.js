@@ -1365,10 +1365,8 @@ const Footer = () => {
   );
 };
 
-// Temporary pages - will be completed
-const NewsPage = () => <div className="temp-page">News page - being completed...</div>;
-const ContactPage = () => <div className="temp-page">Contact page - being completed...</div>;
-const TourismPage = () => <div className="temp-page">Tourism page - being completed...</div>;
+// Import completed pages
+import { NewsPage, NewsDetailPage, TourismPage, ContactPage } from './components/CompletePages';
 
 // Main App Component - with completed services
 function App() {
