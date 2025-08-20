@@ -305,11 +305,7 @@ const HomePage = () => {
       {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-background">
-          <img 
-            src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=1600" 
-            alt="RDC Landscape" 
-            className="hero-image"
-          />
+          <HomeHeroFromMedia />
         </div>
         <div className="hero-overlay" />
         <div className="container mx-auto px-4">
