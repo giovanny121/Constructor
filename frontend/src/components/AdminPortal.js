@@ -484,6 +484,161 @@ const AdminDashboard = ({ user, onLogout }) => {
   );
 
 
+  // News Tab - basic functional version
+  const NewsTab = () => {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [editing, setEditing] = useState(null);
+
+    const token = localStorage.getItem('adminToken');
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const load = async () => {
+      setLoading(true);
+      try {
+        const res = await axios.get(`${API}/admin/news`, { headers });
+        setItems(res.data || []);
+      } catch (e) {
+        setItems([]);
+      } finally { setLoading(false); }
+    };
+
+    useEffect(() => { load(); }, []);
+
+    const createNews = async (data) => {
+      await axios.post(`${API}/admin/news`, data, { headers });
+      await load();
+      setEditing(null);
+    };
+
+    return (
+      <div className="p-6">
+        <div className="management-header">
+          <h2 className="management-title">Actualités</h2>
+          <Button onClick={() => setEditing({})}>Nouveau</Button>
+        </div>
+
+        {loading ? (
+          <div className="loading-container"><div className="loading-spinner-small" /></div>
+        ) : items.length === 0 ? (
+          <div className="empty-state"><h3>Aucune actualité</h3></div>
+        ) : (
+          <div className="grid gap-4">
+            {items.map((item) => (
+              <Card key={item.id} className="p-4">
+                <h3 className="font-bold">{item.title}</h3>
+                <p className="text-sm text-gray-600">{item.excerpt}</p>
+                <Button size="sm" onClick={() => setEditing(item)}>Modifier</Button>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {editing && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+            <Card className="w-full max-w-2xl">
+              <CardHeader>
+                <CardTitle>{editing.id ? 'Modifier' : 'Nouveau'} Article</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <Input 
+                    placeholder="Titre" 
+                    defaultValue={editing.title || ''} 
+                    onChange={(e) => setEditing({...editing, title: e.target.value})}
+                  />
+                  <Input 
+                    placeholder="Extrait" 
+                    defaultValue={editing.excerpt || ''} 
+                    onChange={(e) => setEditing({...editing, excerpt: e.target.value})}
+                  />
+                  <Textarea 
+                    placeholder="Contenu" 
+                    defaultValue={editing.content || ''} 
+                    onChange={(e) => setEditing({...editing, content: e.target.value})}
+                    rows={6}
+                  />
+                  <div className="flex gap-2">
+                    <Button onClick={() => setEditing(null)} variant="outline">Annuler</Button>
+                    <Button onClick={() => createNews(editing)}>Sauvegarder</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Contacts Tab - basic functional version
+  const ContactsTab = () => {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    const token = localStorage.getItem('adminToken');
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const load = async () => {
+      setLoading(true);
+      try {
+        const res = await axios.get(`${API}/admin/contacts`, { headers });
+        setItems(res.data || []);
+      } catch (e) {
+        setItems([]);
+      } finally { setLoading(false); }
+    };
+
+    useEffect(() => { load(); }, []);
+
+    const updateStatus = async (id, status) => {
+      await axios.put(`${API}/admin/contacts/${id}`, { status }, { headers });
+      await load();
+    };
+
+    return (
+      <div className="p-6">
+        <div className="management-header">
+          <h2 className="management-title">Messages</h2>
+        </div>
+
+        {loading ? (
+          <div className="loading-container"><div className="loading-spinner-small" /></div>
+        ) : items.length === 0 ? (
+          <div className="empty-state"><h3>Aucun message</h3></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="text-left">
+                  <th className="p-3">Nom</th>
+                  <th className="p-3">Email</th>
+                  <th className="p-3">Sujet</th>
+                  <th className="p-3">Statut</th>
+                  <th className="p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id} className="border-t">
+                    <td className="p-3">{item.full_name}</td>
+                    <td className="p-3">{item.email}</td>
+                    <td className="p-3">{item.subject}</td>
+                    <td className="p-3">{item.status}</td>
+                    <td className="p-3 flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => updateStatus(item.id, 'assigned')}>Assigner</Button>
+                      <Button size="sm" variant="outline" onClick={() => updateStatus(item.id, 'resolved')}>Résoudre</Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // Appointments Tab - basic functional version
   const AppointmentsTab = () => {
     const [items, setItems] = useState([]);
