@@ -198,6 +198,9 @@ frontend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: Fixed critical JavaScript errors (NewsTab/ContactsTab not defined). Admin login works with credentials admin/DRC2024Embassy!. Dashboard shows statistics: 2 service requests, 4 appointments, 7 messages, 5 articles. All 6 admin tabs accessible and functional."
+      - working: true
+        agent: "testing"
+        comment: "✅ VALIDATED: Admin News tab fully functional with multilingual article creation. Form supports FR/EN/IT fields for title, excerpt, and content. pickText function works correctly preventing React object errors. 5 existing articles display properly. Multilingual form fields populate and save correctly."
 metadata:
   created_by: "main_agent"
   version: "1.0"
