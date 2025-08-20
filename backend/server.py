@@ -1025,6 +1025,38 @@ async def reschedule_appointment(
     })
     return {"message": "Rendez-vous reprogrammé"}
 
+@api_router.get("/availability")
+async def get_availability(date: str, service_id: str):
+    # Compute available times for the given date and service
+    svc = await db.embassy_services.find_one({"id": service_id})
+    if not svc:
+        raise HTTPException(status_code=404, detail="Service non trouvé")
+    duration = int(svc.get("appointment_duration_minutes", 30))
+
+    # Working hours 09:00-16:00
+    start_minutes = 9 * 60
+    end_minutes = 16 * 60
+
+    # Blocks for date and service (or global)
+    blocks = await db.calendar_blocks.find({"date": date, "$or": [{"service_id": None}, {"service_id": service_id}]}).to_list(100)
+    if blocks:
+        return {"date": date, "service_id": service_id, "slots": []}
+
+    # Existing appointments for that date
+    appts = await db.appointments.find({"date": date, "service_id": service_id, "status": {"$in": ["scheduled", "confirmed"]}}).to_list(100)
+    taken = set([a["time"] for a in appts])
+
+    slots = []
+    t = start_minutes
+    while t + duration <= end_minutes:
+        hh = t // 60
+        mm = t % 60
+        time_str = f"{hh:02d}:{mm:02d}"
+        if time_str not in taken:
+            slots.append(time_str)
+        t += duration
+    return {"date": date, "service_id": service_id, "slots": slots}
+
 @api_router.get("/admin/calendar/{year}/{month}")
 async def get_calendar_data(year: int, month: int, admin: str = Depends(get_current_admin)):
     # Get appointments for the month
