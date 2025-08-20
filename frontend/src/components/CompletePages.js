@@ -215,7 +215,7 @@ export const TourismPage = () => {
                   <div className="attraction-location">📍 {pickText(a.location, language)}</div>
                 </CardHeader>
                 <CardContent>
-                  <CardDescription className="attraction-description">{a.description}</CardDescription>
+                  <CardDescription className="attraction-description">{pickText(a.description, language)}</CardDescription>
                   <div className="attraction-actions">
                     <Button className="explore-button">Explorer</Button>
                     <Button variant="outline" className="info-button">Plus d'info</Button>
