@@ -651,6 +651,11 @@ const AdminDashboard = ({ user, onLogout }) => {
         </TabsContent>
 
         <TabsContent value="contacts">
+          <ContactsTab />
+        </TabsContent>
+
+
+        <TabsContent value="contacts">
           <div className="coming-soon-admin">
             <h3>Gestion des Messages</h3>
             <p>Interface de gestion des messages en cours de développement...</p>
