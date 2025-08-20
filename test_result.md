@@ -201,6 +201,17 @@ frontend:
       - working: true
         agent: "testing"
         comment: "✅ VALIDATED: Admin News tab fully functional with multilingual article creation. Form supports FR/EN/IT fields for title, excerpt, and content. pickText function works correctly preventing React object errors. 5 existing articles display properly. Multilingual form fields populate and save correctly."
+  - task: "Language persistence and switching functionality"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ VALIDATED: Language switching works correctly. Tested FR→EN→IT sequence. Language persists after page reload using localStorage. Language selector shows correct flag and language code. Labels update properly when switching languages."
 metadata:
   created_by: "main_agent"
   version: "1.0"
