@@ -70,6 +70,7 @@ class EmbassyService(BaseModel):
     processing_time: Dict[str, str]
     fees: Dict[str, Dict[str, str]]  # {"fr": {"tourist": "65€"}, "en": {"tourist": "€65"}}
     documents: List[str] = []
+    appointment_duration_minutes: int = 30
     category: str = "consular"
     active: bool = True
     order: int = 0
