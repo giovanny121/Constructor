@@ -33,18 +33,18 @@ class EmbassyAPITester:
             print(f"   Details: {details}")
 
     def test_health_check(self):
-        """Test basic API health check"""
+        """Test API health check endpoint"""
         try:
-            response = requests.get(f"{self.api_url}/", timeout=10)
+            response = requests.get(f"{self.api_url}/health", timeout=10)
             success = response.status_code == 200
             details = f"Status: {response.status_code}"
             if success:
                 data = response.json()
-                details += f", Message: {data.get('message', 'No message')}"
-            self.log_test("Health Check (GET /api/)", success, details)
+                details += f", Response: {data}"
+            self.log_test("Health Check (GET /api/health)", success, details)
             return success
         except Exception as e:
-            self.log_test("Health Check (GET /api/)", False, str(e))
+            self.log_test("Health Check (GET /api/health)", False, str(e))
             return False
 
     def test_get_services(self):
