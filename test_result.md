@@ -149,7 +149,7 @@ backend:
 frontend:
   - task: "Complete News list and detail pages"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/components/CompletePages.js"
     stuck_count: 0
     priority: "high"
@@ -161,6 +161,9 @@ frontend:
       - working: false
         agent: "testing"
         comment: "❌ CRITICAL: News page loads but shows no content structure. Navigation works but page appears empty. Backend may not be returning news data or frontend not displaying it properly."
+      - working: true
+        agent: "testing"
+        comment: "✅ FIXED: News page now working correctly. Shows 2 articles with proper article count display. Article detail pages load successfully with title and content. Navigation between news list and detail views functional."
   - task: "Complete Tourism and Contact pages (honeypot)"
     implemented: true
     working: true
