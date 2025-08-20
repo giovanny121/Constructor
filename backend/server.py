@@ -821,6 +821,7 @@ async def upload_media(
 async def get_media_files(
     category: Optional[str] = None,
     file_type: Optional[str] = None,
+    album: Optional[str] = None,
     admin: str = Depends(get_current_admin)
 ):
     query = {}
@@ -828,12 +829,45 @@ async def get_media_files(
         query["category"] = category
     if file_type:
         query["file_type"] = file_type
+    if album:
+        query["album"] = album
     
-    media_files = await db.media_files.find(query).sort("created_at", -1).to_list(100)
+    media_files = await db.media_files.find(query).sort("order", 1).sort("created_at", -1).to_list(100)
     for media in media_files:
         if "_id" in media:
             del media["_id"]
     
+    return media_files
+
+@api_router.put("/admin/media/{media_id}")
+async def update_media(media_id: str, update: Dict[str, Any], admin: str = Depends(get_current_admin)):
+    update["updated_at"] = datetime.now(timezone.utc)
+    result = await db.media_files.update_one({"id": media_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Média non trouvé")
+    return {"message": "Média mis à jour"}
+
+@api_router.delete("/admin/media/{media_id}")
+async def delete_media(media_id: str, admin: str = Depends(get_current_admin)):
+    result = await db.media_files.delete_one({"id": media_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Média non trouvé")
+    return {"message": "Média supprimé"}
+
+# Public media listing
+@api_router.get("/media")
+async def list_media(category: Optional[str] = None, file_type: Optional[str] = None, album: Optional[str] = None):
+    query = {}
+    if category:
+        query["category"] = category
+    if file_type:
+        query["file_type"] = file_type
+    if album:
+        query["album"] = album
+    media_files = await db.media_files.find(query).sort("order", 1).sort("created_at", -1).to_list(100)
+    for media in media_files:
+        if "_id" in media:
+            del media["_id"]
     return media_files
 
 # News Management
