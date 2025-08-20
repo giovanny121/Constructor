@@ -1211,7 +1211,7 @@ function App() {
                 <Route path="/services" element={<div className="coming-soon">Services Page - Coming Soon</div>} />
                 <Route path="/news" element={<div className="coming-soon">News Page - Coming Soon</div>} />
                 <Route path="/contact" element={<div className="coming-soon">Contact Page - Coming Soon</div>} />
-                <Route path="/admin/*" element={<div className="coming-soon">Admin Portal - Coming Soon</div>} />
+                <Route path="/admin/*" element={<AdminPortal />} />
               </Routes>
             </main>
             <Footer />
