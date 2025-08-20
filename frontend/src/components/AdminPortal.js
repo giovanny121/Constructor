@@ -859,6 +859,18 @@ const AdminDashboard = ({ user, onLogout }) => {
             <Image className="h-4 w-4 mr-2" />
             Médias
           </TabsTrigger>
+          <TabsTrigger value="calendar" className="admin-tab">
+            <CalendarIcon className="h-4 w-4 mr-2" />
+            Calendrier
+          </TabsTrigger>
+          <TabsTrigger value="home" className="admin-tab">
+            <Globe className="h-4 w-4 mr-2" />
+            Accueil
+          </TabsTrigger>
+          <TabsTrigger value="tourism" className="admin-tab">
+            <Mountain className="h-4 w-4 mr-2" />
+            Tourisme
+          </TabsTrigger>
           <TabsTrigger value="appointments" className="admin-tab">
             <CalendarIcon className="h-4 w-4 mr-2" />
             Rendez-vous
