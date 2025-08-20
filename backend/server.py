@@ -847,31 +847,17 @@ async def get_news_detail(slug_or_id: str, language: str = "fr"):
     if "_id" in article:
         del article["_id"]
     
-    # Handle both string and dict titles for backward compatibility
-    title = article.get("title", "")
-    if isinstance(title, dict):
-        title_text = title.get(language, title.get("fr", ""))
-    else:
-        title_text = str(title)
-    
-    excerpt = article.get("excerpt", "")
-    if isinstance(excerpt, dict):
-        excerpt_text = excerpt.get(language, excerpt.get("fr", ""))
-    else:
-        excerpt_text = str(excerpt)
-    
-    content = article.get("content", "")
-    if isinstance(content, dict):
-        content_text = content.get(language, content.get("fr", ""))
-    else:
-        content_text = str(content)
+    def pick_text(val: Union[str, Dict[str, str]]) -> str:
+        if isinstance(val, dict):
+            return val.get(language, val.get("fr", ""))
+        return str(val)
     
     return {
-        "id": article["id"],
-        "title": title_text,
+        "id": article.get("id", str(uuid.uuid4())),
+        "title": pick_text(article.get("title", "")),
         "slug": article.get("slug", ""),
-        "excerpt": excerpt_text,
-        "content": content_text,
+        "excerpt": pick_text(article.get("excerpt", "")),
+        "content": pick_text(article.get("content", "")),
         "author": article.get("author", ""),
         "category": article.get("category", ""),
         "tags": article.get("tags", []),
