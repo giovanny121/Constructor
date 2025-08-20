@@ -89,7 +89,7 @@ export const NewsPage = () => {
                 <CardTitle className="news-title-detailed">{pickText(a.title, language)}</CardTitle>
               </CardHeader>
               <CardContent>
-                <CardDescription className="news-content-preview">{a.excerpt}</CardDescription>
+                <CardDescription className="news-content-preview">{pickText(a.excerpt, language)}</CardDescription>
                 <div className="news-actions">
                   <Link to={`/news/${a.slug || a.id}`}>
                     <Button className="read-article-button">Lire l'article</Button>
