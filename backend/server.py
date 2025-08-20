@@ -798,6 +798,7 @@ async def update_contact(contact_id: str, update: Dict[str, Any], admin: str = D
 async def upload_media(
     file: UploadFile = File(...),
     category: str = Form("general"),
+    album: str = Form("general"),
     alt_text_fr: str = Form(""),
     alt_text_en: str = Form(""),
     alt_text_it: str = Form(""),
@@ -806,10 +807,11 @@ async def upload_media(
     try:
         media_file = await save_uploaded_file(file, category)
         
-        # Update alt text
+        # Update alt text and album
         await db.media_files.update_one(
             {"id": media_file.id},
             {"$set": {
+                "album": album,
                 "alt_text": {
                     "fr": alt_text_fr,
                     "en": alt_text_en,
