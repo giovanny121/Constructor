@@ -637,10 +637,7 @@ const AdminDashboard = ({ user, onLogout }) => {
         </TabsContent>
 
         <TabsContent value="news">
-          <div className="coming-soon-admin">
-            <h3>Gestion des Actualités</h3>
-            <p>Module de gestion des actualités en cours de développement...</p>
-          </div>
+          <NewsTab />
         </TabsContent>
 
         <TabsContent value="media">
