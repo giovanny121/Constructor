@@ -882,6 +882,324 @@ const AdminDashboard = ({ user, onLogout }) => {
     );
   };
 
+  // Calendar Tab
+  const CalendarTab = () => {
+    const [month, setMonth] = useState(() => new Date().toISOString().slice(0,7)); // YYYY-MM
+    const [blocks, setBlocks] = useState([]);
+    const [services, setServices] = useState([]);
+    const [selDate, setSelDate] = useState("");
+    const [selService, setSelService] = useState("");
+    const [slots, setSlots] = useState([]);
+    const [appts, setAppts] = useState([]);
+
+    const token = localStorage.getItem('adminToken');
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const loadBlocks = async () => {
+      const res = await axios.get(`${API}/admin/calendar/blocks?month=${month}`, { headers });
+      setBlocks(res.data||[]);
+    };
+    const loadServices = async () => {
+      const res = await axios.get(`${API}/admin/services`, { headers });
+      setServices(res.data||[]);
+      if ((res.data||[]).length>0) setSelService(res.data[0].id);
+    };
+
+    useEffect(()=>{ loadBlocks(); loadServices(); }, [month]);
+
+    useEffect(()=>{
+      const run = async () => {
+        setSlots([]); setAppts([]);
+        if (!selDate || !selService) return;
+        const avail = await axios.get(`${API}/availability?date=${selDate}&service_id=${selService}`);
+        setSlots(avail.data.slots||[]);
+        const a = await axios.get(`${API}/admin/appointments?date=${selDate}`, { headers });
+        setAppts(a.data||[]);
+      };
+      run();
+    }, [selDate, selService]);
+
+    const blockDay = async () => {
+      if (!selDate) return;
+      await axios.post(`${API}/admin/calendar/blocks`, { date: selDate, service_id: selService || null }, { headers });
+      await loadBlocks();
+    };
+    const unblock = async (id) => { await axios.delete(`${API}/admin/calendar/blocks/${id}`, { headers }); await loadBlocks(); };
+
+    // simple month grid
+    const renderMonthGrid = () => {
+      const [y,m] = month.split('-').map(n=>parseInt(n,10));
+      const first = new Date(y,m-1,1);
+      const startDay = first.getDay()||7; // 1..7
+      const daysInMonth = new Date(y,m,0).getDate();
+      const cells = [];
+      for (let i=1;i<startDay;i++) cells.push(null);
+      for (let d=1; d<=daysInMonth; d++) cells.push(d);
+      return (
+        <div className="calendar-grid">
+          {['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(h=> <div key={h} className="calendar-header-cell">{h}</div>)}
+          {cells.map((d, idx)=>{
+            const dateStr = d? `${month}-${String(d).padStart(2,'0')}` : '';
+            const hasBlock = d && blocks.some(b=> b.date===dateStr && (!b.service_id || b.service_id===selService));
+            return (
+              <div key={idx} className={`calendar-cell ${d? '':'empty'} ${hasBlock? 'blocked':''}`} onClick={()=> d && setSelDate(dateStr)}>
+                {d && <span className="calendar-day-number">{d}</span>}
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+
+    return (
+      <div className="p-6">
+        <div className="management-header">
+          <h2 className="management-title">Calendrier des Rendez-vous</h2>
+          <div className="flex items-center gap-3">
+            <Input type="month" value={month} onChange={(e)=>setMonth(e.target.value)} />
+            <select className="embassy-select" value={selService} onChange={(e)=>setSelService(e.target.value)}>
+              {services.map(s=> <option value={s.id} key={s.id}>{s.title?.fr || s.title}</option>)}
+            </select>
+          </div>
+        </div>
+        {renderMonthGrid()}
+        <div className="mt-4 flex items-center gap-3">
+          <Input type="date" value={selDate} onChange={(e)=>setSelDate(e.target.value)} />
+          <Button variant="destructive" onClick={blockDay}>Bloquer la journée</Button>
+          <div className="text-sm text-gray-600">Cliquez une case du mois pour sélectionner un jour</div>
+        </div>
+        <div className="grid grid-cols-2 gap-6 mt-6">
+          <Card>
+            <CardHeader><CardTitle>Disponibilités ({selDate||'—'})</CardTitle></CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {slots.length===0? <span>Aucun créneau</span> : slots.map(t=> <Badge key={t}>{t}</Badge>)}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Rendez-vous ({selDate||'—'})</CardTitle></CardHeader>
+            <CardContent>
+              {appts.length===0? <div className="text-sm">Aucun rendez-vous</div> : (
+                <ul className="space-y-2">
+                  {appts.map(a=> (
+                    <li key={a.id} className="flex items-center justify-between border rounded p-2">
+                      <div>{a.time} - {a.client_name} ({a.status})</div>
+                      <div className="flex gap-1">
+                        <Button size="sm" onClick={async()=>{ await axios.put(`${API}/admin/appointments/${a.id}/status?action=confirm`,{}, { headers }); setAppts(prev=> prev.map(x=> x.id===a.id? {...x, status:'confirmed'}:x)); }}>Confirmer</Button>
+                        <Button size="sm" variant="outline" onClick={async()=>{ await axios.put(`${API}/admin/appointments/${a.id}/status?action=cancel`,{}, { headers }); setAppts(prev=> prev.map(x=> x.id===a.id? {...x, status:'cancelled'}:x)); }}>Annuler</Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="mt-4">
+          <h3 className="font-semibold mb-2">Jours Bloqués</h3>
+          {blocks.length===0? <div className="text-sm">Aucun bloc</div> : (
+            <ul className="space-y-1">
+              {blocks.map(b=> (
+                <li key={b.id} className="flex items-center justify-between text-sm">
+                  <span>{b.date} {b.service_id? `(service: ${b.service_id})`: '(tous services)'}</span>
+                  <Button size="sm" variant="destructive" onClick={()=>unblock(b.id)}>Supprimer</Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Home Content Tab (ambassador, activities gallery, learn-more)
+  const HomeContentTab = () => {
+    const [ambassador, setAmbassador] = useState(null);
+    const [activities, setActivities] = useState([]);
+    const [learn, setLearn] = useState([]);
+    const [mediaAmb, setMediaAmb] = useState([]);
+    const [mediaAct, setMediaAct] = useState([]);
+
+    const token = localStorage.getItem('adminToken');
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const load = async () => {
+      const amb = await axios.get(`${API}/admin/content?section=ambassador`, { headers });
+      setAmbassador((amb.data||[])[0]||{ section:'ambassador', title:{fr:'Ambassadeur',en:'Ambassador',it:'Ambasciatore'}, content:{fr:'',en:'',it:''}, images:[] });
+      const act = await axios.get(`${API}/admin/content?section=activities`, { headers });
+      setActivities(act.data||[]);
+      const lm = await axios.get(`${API}/admin/content?section=learn_more`, { headers });
+      setLearn(lm.data||[]);
+      const ambMedia = await axios.get(`${API}/admin/media?album=ambassador`, { headers });
+      setMediaAmb(ambMedia.data||[]);
+      const actMedia = await axios.get(`${API}/admin/media?album=home_activities`, { headers });
+      setMediaAct(actMedia.data||[]);
+    };
+    useEffect(()=>{ load(); }, []);
+
+    const saveContent = async (item) => {
+      if (item.id) await axios.put(`${API}/admin/content/${item.id}`, item, { headers });
+      else await axios.post(`${API}/admin/content`, item, { headers });
+      await load();
+    };
+
+    return (
+      <div className="p-6 space-y-6">
+        <Card>
+          <CardHeader><CardTitle>Ambassadeur</CardTitle></CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="form-label">Titre (FR)</label>
+                <Input value={ambassador?.title?.fr||''} onChange={(e)=> setAmbassador(prev=>({...prev, title:{...prev.title, fr: e.target.value}}))} />
+                <label className="form-label">Contenu (FR)</label>
+                <Textarea rows={4} value={ambassador?.content?.fr||''} onChange={(e)=> setAmbassador(prev=>({...prev, content:{...prev.content, fr: e.target.value}}))} />
+                <div className="mt-2">
+                  <Button onClick={()=> saveContent(ambassador)}>Enregistrer</Button>
+                </div>
+              </div>
+              <div>
+                <label className="form-label">Photo</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {mediaAmb.map(m => (
+                    <button key={m.id} className={`border rounded overflow-hidden ${ambassador.images?.includes(m.id)? 'ring-2 ring-blue-500':''}`} onClick={()=> setAmbassador(prev=> ({...prev, images: [m.id]}))}>
+                      <img src={m.file_url} alt={m.alt_text?.fr||''} className="w-full h-24 object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Activités (galerie Accueil)</CardTitle></CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-6 gap-2">
+              {mediaAct.map(m => (
+                <button key={m.id} className={`border rounded overflow-hidden ${activities.some(a=> a.images?.includes(m.id))? 'ring-2 ring-blue-500':''}`} onClick={()=> setActivities(prev=> [{ section:'activities', title:{fr:'Activité'}, content:{fr:''}, images:[m.id]}])}>
+                  <img src={m.file_url} alt={m.alt_text?.fr||''} className="w-full h-20 object-cover" />
+                </button>
+              ))}
+            </div>
+            <div className="mt-2"><Button onClick={()=> activities[0] && saveContent(activities[0])}>Enregistrer</Button></div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Learn More (liens)</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {learn.map((l, i)=> (
+                <div className="grid grid-cols-3 gap-2" key={l.id||i}>
+                  <Input placeholder="Titre FR" value={l.title?.fr||''} onChange={(e)=>{
+                    const copy=[...learn]; copy[i]={...copy[i], title:{...copy[i].title, fr:e.target.value}}; setLearn(copy);
+                  }} />
+                  <Input placeholder="URL" value={l.link_url||''} onChange={(e)=>{
+                    const copy=[...learn]; copy[i]={...copy[i], link_url:e.target.value}; setLearn(copy);
+                  }} />
+                  <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={!!l.link_external} onChange={(e)=>{
+                    const copy=[...learn]; copy[i]={...copy[i], link_external:e.target.checked}; setLearn(copy);
+                  }} /> Externe</label>
+                </div>
+              ))}
+              <div className="flex gap-2 mt-2">
+                <Button variant="outline" onClick={()=> setLearn(prev=> [...prev, { section:'learn_more', title:{fr:''}, content:{fr:''}, link_url:'', link_external:false }])}>Ajouter</Button>
+                <Button onClick={async()=>{ for (const l of learn) await saveContent(l); }}>Enregistrer tous</Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
+  // Tourism Tab
+  const TourismTab = () => {
+    const [items, setItems] = useState([]);
+    const [editing, setEditing] = useState(null);
+
+    const token = localStorage.getItem('adminToken');
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const load = async () => {
+      const res = await axios.get(`${API}/admin/tourism`, { headers });
+      setItems(res.data||[]);
+    };
+    useEffect(()=>{ load(); }, []);
+
+    const save = async () => {
+      const data = editing;
+      if (!data) return;
+      if (data.id) await axios.put(`${API}/admin/tourism/${data.id}`, data, { headers });
+      else await axios.post(`${API}/admin/tourism`, data, { headers });
+      setEditing(null); await load();
+    };
+
+    return (
+      <div className="p-6">
+        <div className="management-header">
+          <h2 className="management-title">Tourisme</h2>
+          <Button onClick={()=> setEditing({ title:{fr:''}, description:{fr:''}, location:'', category:'nature', images:[], videos:[], featured:false, active:true })}>Ajouter</Button>
+        </div>
+        <div className="grid gap-3">
+          {items.map(it => (
+            <Card key={it.id} className="p-3">
+              <div className="flex items-center justify-between">
+                <div className="font-semibold">{(it.title?.fr)||it.title}</div>
+                <Button size="sm" onClick={()=> setEditing(it)}>Modifier</Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        {editing && (
+          <div className="service-editor-modal">
+            <Card className="service-editor-card">
+              <CardHeader><CardTitle>{editing.id? 'Modifier' : 'Créer'} une attraction</CardTitle></CardHeader>
+              <CardContent>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label className="form-label">Titre (FR)</label>
+                    <Input value={editing.title?.fr||''} onChange={(e)=> setEditing(prev=> ({...prev, title:{...prev.title, fr: e.target.value}}))} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Lieu</label>
+                    <Input value={editing.location||''} onChange={(e)=> setEditing(prev=> ({...prev, location: e.target.value}))} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Catégorie</label>
+                    <select className="embassy-select" value={editing.category} onChange={(e)=> setEditing(prev=> ({...prev, category: e.target.value}))}>
+                      <option value="nature">Nature</option>
+                      <option value="culture">Culture</option>
+                      <option value="adventure">Aventure</option>
+                      <option value="city">Ville</option>
+                      <option value="wildlife">Faune</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Description (FR)</label>
+                  <Textarea rows={4} value={editing.description?.fr||''} onChange={(e)=> setEditing(prev=> ({...prev, description:{...prev.description, fr: e.target.value}}))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Vidéos (URLs, séparées par des virgules)</label>
+                  <Input value={(editing.videos||[]).join(',')} onChange={(e)=> setEditing(prev=> ({...prev, videos: e.target.value.split(',').map(s=>s.trim()).filter(Boolean)}))} />
+                </div>
+                <div className="form-actions">
+                  <Button variant="outline" onClick={()=> setEditing(null)}>Annuler</Button>
+                  <Button className="save-button" onClick={save}>Enregistrer</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+
   return (
     <div className="admin-dashboard">
       <div className="admin-header">
