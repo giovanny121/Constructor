@@ -15,7 +15,7 @@ const API = `${BACKEND_URL}/api`;
 export const NewsPage = () => {
   const { language } = useLanguage();
   const [items, setItems] = useState([]);
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
