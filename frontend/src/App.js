@@ -78,7 +78,32 @@ import { LanguageContext } from './contexts/LanguageContext';
 const AuthContext = createContext();
 
 // Enhanced French-first translations
-const translations = { /* unchanged content */ };
+const translations = {
+  fr: {
+    home: "Accueil",
+    services: "Services",
+    tourism: "Tourisme",
+    news: "Actualités",
+    contact: "Contact",
+    admin: "Administration"
+  },
+  en: {
+    home: "Home",
+    services: "Services", 
+    tourism: "Tourism",
+    news: "News",
+    contact: "Contact",
+    admin: "Administration"
+  },
+  it: {
+    home: "Home",
+    services: "Servizi",
+    tourism: "Turismo", 
+    news: "Notizie",
+    contact: "Contatto",
+    admin: "Amministrazione"
+  }
+};
 
 // Providers
 const LanguageProvider = ({ children }) => {
