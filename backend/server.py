@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFile, File
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
@@ -8,7 +8,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Union
 import uuid
 from datetime import datetime, timezone, timedelta, date
 import jwt
@@ -17,9 +17,16 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 import json
+import shutil
+import aiofiles
+from urllib.parse import urljoin
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+# Create uploads directory
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -27,8 +34,11 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app
-app = FastAPI(title="Embassy of Democratic Republic of Congo", version="2.0.0")
+app = FastAPI(title="Embassy of Democratic Republic of Congo", version="3.0.0")
 api_router = APIRouter(prefix="/api")
+
+# Mount static files
+app.mount("/static", StaticFiles(directory=str(UPLOAD_DIR)), name="static")
 
 # Security
 security = HTTPBearer()
@@ -46,13 +56,29 @@ class AdminUser(BaseModel):
     role: str = "admin"
     full_name: str = "Embassy Administrator"
     email: str = "admin@embassy.drc"
-    permissions: List[str] = ["appointments", "news", "contacts", "documents", "analytics"]
+    permissions: List[str] = ["appointments", "news", "contacts", "documents", "analytics", "services", "media"]
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     last_login: Optional[datetime] = None
+    avatar: Optional[str] = None
+
+class EmbassyService(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: Dict[str, str]  # {"fr": "Services de Visa", "en": "Visa Services", "it": "Servizi Visto"}
+    description: Dict[str, str]
+    icon: str = "file-text"
+    requirements: Dict[str, List[str]]
+    processing_time: Dict[str, str]
+    fees: Dict[str, Dict[str, str]]  # {"fr": {"tourist": "65€"}, "en": {"tourist": "€65"}}
+    documents: List[str] = []
+    category: str = "consular"
+    active: bool = True
+    order: int = 0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class ServiceRequest(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    service_type: str
+    service_id: str
     full_name: str
     email: EmailStr
     phone: str
@@ -67,48 +93,81 @@ class ServiceRequest(BaseModel):
     appointment_time: Optional[str] = None
     processing_notes: Optional[str] = None
     estimated_completion: Optional[str] = None
+    reference_number: Optional[str] = None
+    language: str = "fr"
 
-class AppointmentSlot(BaseModel):
+class Appointment(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     date: str
     time: str
-    service_type: str
-    status: str = "available"  # available, booked, blocked
-    duration: int = 30  # minutes
+    service_id: str
+    client_name: str
+    client_email: str
+    client_phone: str
+    status: str = "scheduled"  # scheduled, confirmed, completed, cancelled, no_show
+    notes: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class NewsArticle(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    title: str
+    title: Dict[str, str]  # Multi-language titles
     slug: str
-    excerpt: str
-    content: str
+    excerpt: Dict[str, str]
+    content: Dict[str, str]
     author: str
     category: str
     tags: List[str] = []
-    language: str = "en"
     featured_image: Optional[str] = None
+    gallery: List[str] = []  # Additional images
     status: str = "draft"  # draft, published, archived
+    featured: bool = False
     publish_date: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     views: int = 0
 
-class Document(BaseModel):
+class MediaFile(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    title: str
-    description: str
-    category: str
+    filename: str
+    original_filename: str
     file_path: str
+    file_url: str
+    file_type: str  # image, document, video
+    mime_type: str
     file_size: int
-    file_type: str
-    access_level: str = "public"  # public, citizen, admin
-    download_count: int = 0
+    category: str = "general"  # embassy_activities, tourism, documents, ambassador, news
+    alt_text: Dict[str, str] = {"fr": "", "en": "", "it": ""}
+    caption: Dict[str, str] = {"fr": "", "en": "", "it": ""}
+    uploaded_by: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class TourismAttraction(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: Dict[str, str]
+    description: Dict[str, str]
+    location: str
+    category: str  # wildlife, nature, culture, adventure, city
+    images: List[str] = []
+    videos: List[str] = []
+    featured: bool = False
+    active: bool = True
+    order: int = 0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class EmbassyContent(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    section: str  # hero, about, ambassador, activities
+    title: Dict[str, str]
+    content: Dict[str, str]
+    images: List[str] = []
+    active: bool = True
+    order: int = 0
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class Contact(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    type: str  # general, complaint, suggestion, business
+    type: str  # general, complaint, suggestion, business, appointment
     full_name: str
     email: EmailStr
     phone: Optional[str] = None
@@ -119,17 +178,12 @@ class Contact(BaseModel):
     status: str = "new"  # new, assigned, in_progress, resolved, closed
     assigned_to: Optional[str] = None
     response: Optional[str] = None
+    appointment_requested: bool = False
+    preferred_date: Optional[str] = None
+    preferred_time: Optional[str] = None
+    language: str = "fr"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class AnalyticsData(BaseModel):
-    date: str
-    page_views: int = 0
-    unique_visitors: int = 0
-    appointment_requests: int = 0
-    service_requests: int = 0
-    contact_submissions: int = 0
-    document_downloads: int = 0
 
 # Utility functions
 def hash_password(password: str) -> str:
@@ -163,30 +217,43 @@ async def get_current_admin(credentials: HTTPAuthorizationCredentials = Depends(
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
-async def send_email_notification(to_email: str, subject: str, body: str, html_body: Optional[str] = None):
-    """Enhanced email function with HTML support"""
-    try:
-        print(f"Email notification (placeholder):")
-        print(f"To: {to_email}")
-        print(f"Subject: {subject}")
-        print(f"Body: {body[:100]}...")
-        if html_body:
-            print(f"HTML Body: {html_body[:100]}...")
-        return True
-    except Exception as e:
-        print(f"Email sending error: {e}")
-        return False
-
-async def send_sms_notification(phone: str, message: str):
-    """Enhanced SMS function"""
-    try:
-        print(f"SMS notification (placeholder):")
-        print(f"To: {phone}")
-        print(f"Message: {message}")
-        return True
-    except Exception as e:
-        print(f"SMS sending error: {e}")
-        return False
+async def save_uploaded_file(file: UploadFile, category: str = "general") -> MediaFile:
+    """Save uploaded file and create media record"""
+    # Generate unique filename
+    file_extension = os.path.splitext(file.filename)[1]
+    unique_filename = f"{uuid.uuid4()}{file_extension}"
+    file_path = UPLOAD_DIR / category
+    file_path.mkdir(exist_ok=True)
+    full_path = file_path / unique_filename
+    
+    # Save the file
+    async with aiofiles.open(full_path, 'wb') as f:
+        content = await file.read()
+        await f.write(content)
+    
+    # Determine file type
+    if file.content_type.startswith('image/'):
+        file_type = 'image'
+    elif file.content_type.startswith('video/'):
+        file_type = 'video'
+    else:
+        file_type = 'document'
+    
+    # Create media record
+    media_file = MediaFile(
+        filename=unique_filename,
+        original_filename=file.filename,
+        file_path=str(full_path),
+        file_url=f"/static/{category}/{unique_filename}",
+        file_type=file_type,
+        mime_type=file.content_type,
+        file_size=len(content),
+        category=category,
+        uploaded_by="admin"
+    )
+    
+    await db.media_files.insert_one(media_file.dict())
+    return media_file
 
 # Initialize system
 @app.on_event("startup")
@@ -197,45 +264,123 @@ async def initialize_system():
         admin_user = AdminUser(
             username="admin",
             password_hash=hash_password("DRC2024Embassy!"),
-            full_name="Embassy Administrator",
-            email="admin@embassy-drc.it",
+            full_name="Administrateur de l'Ambassade",
+            email="admin@ambassade-rdc.it",
             role="super_admin"
         )
         await db.admins.insert_one(admin_user.dict())
-        print("✅ Super Admin created - username: admin, password: DRC2024Embassy!")
+        print("✅ Super Admin créé - username: admin, password: DRC2024Embassy!")
     
-    # Initialize default appointment slots for next 30 days
-    existing_slots = await db.appointment_slots.count_documents({})
-    if existing_slots == 0:
-        slots = []
-        for i in range(30):
-            date_obj = datetime.now().date() + timedelta(days=i+1)
-            date_str = date_obj.strftime("%Y-%m-%d")
-            
-            # Skip weekends
-            if date_obj.weekday() < 5:  # Monday = 0, Friday = 4
-                times = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", 
-                        "14:00", "14:30", "15:00", "15:30", "16:00", "16:30"]
-                
-                for time_slot in times:
-                    for service in ["visa", "passport", "consular", "business"]:
-                        slot = AppointmentSlot(
-                            date=date_str,
-                            time=time_slot,
-                            service_type=service
-                        )
-                        slots.append(slot.dict())
+    # Initialize default services
+    existing_services = await db.embassy_services.count_documents({})
+    if existing_services == 0:
+        default_services = [
+            {
+                "id": "visa",
+                "title": {
+                    "fr": "Services de Visa",
+                    "en": "Visa Services", 
+                    "it": "Servizi Visto"
+                },
+                "description": {
+                    "fr": "Demandes de visa touristique, d'affaires, de transit et diplomatique",
+                    "en": "Tourist, business, transit, and diplomatic visa applications",
+                    "it": "Domande per visti turistici, d'affari, di transito e diplomatici"
+                },
+                "icon": "passport",
+                "requirements": {
+                    "fr": ["Passeport valide", "Formulaire de demande rempli", "Photos de passeport", "Documents justificatifs", "Frais de visa"],
+                    "en": ["Valid passport", "Completed application form", "Passport photos", "Supporting documents", "Visa fee"],
+                    "it": ["Passaporto valido", "Modulo di domanda compilato", "Foto tessera", "Documenti di supporto", "Tassa per il visto"]
+                },
+                "processing_time": {
+                    "fr": "5-15 jours ouvrables",
+                    "en": "5-15 business days",
+                    "it": "5-15 giorni lavorativi"
+                },
+                "fees": {
+                    "fr": {"touristique": "65€", "affaires": "85€", "transit": "35€"},
+                    "en": {"tourist": "€65", "business": "€85", "transit": "€35"},
+                    "it": {"turistico": "€65", "affari": "€85", "transito": "€35"}
+                },
+                "category": "consular",
+                "active": True,
+                "order": 1
+            },
+            {
+                "id": "passport",
+                "title": {
+                    "fr": "Services de Passeport",
+                    "en": "Passport Services",
+                    "it": "Servizi Passaporto"
+                },
+                "description": {
+                    "fr": "Nouvelles demandes de passeport, renouvellements et remplacements",
+                    "en": "New passport applications, renewals, and replacements",
+                    "it": "Nuove domande di passaporto, rinnovi e sostituzioni"
+                },
+                "icon": "id-card",
+                "requirements": {
+                    "fr": ["Acte de naissance", "Documents d'identité", "Photos de passeport", "Formulaire de demande", "Ancien passeport (si renouvellement)"],
+                    "en": ["Birth certificate", "Identity documents", "Passport photos", "Application form", "Previous passport (if renewal)"],
+                    "it": ["Certificato di nascita", "Documenti di identità", "Foto tessera", "Modulo di domanda", "Passaporto precedente (se rinnovo)"]
+                },
+                "processing_time": {
+                    "fr": "15-30 jours ouvrables",
+                    "en": "15-30 business days",
+                    "it": "15-30 giorni lavorativi"
+                },
+                "fees": {
+                    "fr": {"nouveau": "120€", "renouvellement": "100€", "remplacement": "150€"},
+                    "en": {"new": "€120", "renewal": "€100", "replacement": "€150"},
+                    "it": {"nuovo": "€120", "rinnovo": "€100", "sostituzione": "€150"}
+                },
+                "category": "consular",
+                "active": True,
+                "order": 2
+            }
+        ]
         
-        if slots:
-            await db.appointment_slots.insert_many(slots)
-            print(f"✅ Created {len(slots)} appointment slots")
+        for service_data in default_services:
+            service = EmbassyService(**service_data)
+            await db.embassy_services.insert_one(service.dict())
+        
+        print(f"✅ {len(default_services)} services par défaut créés")
+
+    # Initialize default content
+    existing_content = await db.embassy_content.count_documents({})
+    if existing_content == 0:
+        default_content = [
+            {
+                "section": "ambassador",
+                "title": {
+                    "fr": "Son Excellence l'Ambassadeur",
+                    "en": "His Excellency the Ambassador",
+                    "it": "Sua Eccellenza l'Ambasciatore"
+                },
+                "content": {
+                    "fr": "L'Ambassadeur de la République Démocratique du Congo en Italie travaille sans relâche pour renforcer les relations diplomatiques et servir la communauté congolaise.",
+                    "en": "The Ambassador of the Democratic Republic of Congo to Italy works tirelessly to strengthen diplomatic relations and serve the Congolese community.",
+                    "it": "L'Ambasciatore della Repubblica Democratica del Congo in Italia lavora instancabilmente per rafforzare le relazioni diplomatiche e servire la comunità congolese."
+                },
+                "images": ["https://images.unsplash.com/photo-1736501964857-842b7e226342?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxhbWJhc3NhZG9yJTIwb2ZmaWNpYWx8ZW58MHx8fHwxNzU1NjgxMDk4fDA&ixlib=rb-4.1.0&q=85"],
+                "active": True,
+                "order": 1
+            }
+        ]
+        
+        for content_data in default_content:
+            content = EmbassyContent(**content_data)
+            await db.embassy_content.insert_one(content.dict())
+        
+        print("✅ Contenu par défaut créé")
 
 # Authentication endpoints
 @api_router.post("/auth/login")
 async def login(credentials: AdminLogin):
     admin = await db.admins.find_one({"username": credentials.username})
     if not admin or not verify_password(credentials.password, admin["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="Identifiants invalides")
     
     access_token = create_access_token(
         data={"sub": credentials.username, "role": admin.get("role", "admin")}
@@ -252,7 +397,7 @@ async def login(credentials: AdminLogin):
         "token_type": "bearer",
         "user": {
             "username": admin["username"],
-            "full_name": admin.get("full_name", "Administrator"),
+            "full_name": admin.get("full_name", "Administrateur"),
             "role": admin.get("role", "admin"),
             "permissions": admin.get("permissions", [])
         }
@@ -261,411 +406,325 @@ async def login(credentials: AdminLogin):
 # Public endpoints
 @api_router.get("/")
 async def root():
-    return {"message": "Embassy of Democratic Republic of Congo - Official API v2.0"}
+    return {"message": "Ambassade de la République Démocratique du Congo - API Officielle v3.0"}
 
 @api_router.get("/services")
-async def get_embassy_services():
-    services = [
-        {
-            "id": "visa",
-            "title": "Visa Services",
-            "description": "Tourist, business, transit, and diplomatic visa applications",
-            "icon": "passport",
-            "requirements": ["Valid passport", "Completed application form", "Passport photos", "Supporting documents", "Visa fee"],
-            "processing_time": "5-15 business days",
-            "fees": {"tourist": "€65", "business": "€85", "transit": "€35"},
-            "documents": ["visa_application_form.pdf", "document_checklist.pdf"]
-        },
-        {
-            "id": "passport",
-            "title": "Passport Services", 
-            "description": "New passport applications, renewals, and replacements",
-            "icon": "id-card",
-            "requirements": ["Birth certificate", "Identity documents", "Passport photos", "Application form", "Previous passport (if renewal)"],
-            "processing_time": "15-30 business days",
-            "fees": {"new": "€120", "renewal": "€100", "replacement": "€150"},
-            "documents": ["passport_application_form.pdf", "photo_specifications.pdf"]
-        },
-        {
-            "id": "consular",
-            "title": "Consular Services",
-            "description": "Document authentication, legalization, and notary services",
-            "icon": "file-text",
-            "requirements": ["Original documents", "Valid ID", "Service fee", "Completed request form"],
-            "processing_time": "3-7 business days",
-            "fees": {"authentication": "€25", "legalization": "€35", "notary": "€20"},
-            "documents": ["consular_services_guide.pdf", "authentication_form.pdf"]
-        },
-        {
-            "id": "business",
-            "title": "Business Services",
-            "description": "Trade documentation, investment certificates, and business visas",
-            "icon": "briefcase",
-            "requirements": ["Business registration", "Financial statements", "Investment plan", "Company documents"],
-            "processing_time": "10-20 business days", 
-            "fees": {"trade_cert": "€200", "investment_cert": "€300", "business_visa": "€150"},
-            "documents": ["business_services_guide.pdf", "investment_application.pdf"]
-        },
-        {
-            "id": "emergency",
-            "title": "Emergency Services",
-            "description": "24/7 emergency assistance for Congolese citizens",
-            "icon": "phone",
-            "requirements": ["Valid identification", "Emergency documentation", "Contact information"],
-            "processing_time": "Immediate",
-            "fees": {"emergency_doc": "€50", "repatriation_assist": "Variable"},
-            "documents": ["emergency_contact_form.pdf"]
-        },
-        {
-            "id": "cultural",
-            "title": "Cultural Affairs",
-            "description": "Cultural exchange programs, educational partnerships",
-            "icon": "users",
-            "requirements": ["Program proposal", "Institution credentials", "Partnership agreement"],
-            "processing_time": "14-21 business days",
-            "fees": {"program_review": "€100", "partnership_cert": "€150"},
-            "documents": ["cultural_programs_guide.pdf", "partnership_application.pdf"]
+async def get_embassy_services(language: str = "fr"):
+    services = await db.embassy_services.find({"active": True}).sort("order", 1).to_list(50)
+    
+    # Transform services for the requested language
+    transformed_services = []
+    for service in services:
+        transformed_service = {
+            "id": service["id"],
+            "title": service["title"].get(language, service["title"].get("fr", "")),
+            "description": service["description"].get(language, service["description"].get("fr", "")),
+            "icon": service.get("icon", "file-text"),
+            "requirements": service["requirements"].get(language, service["requirements"].get("fr", [])),
+            "processing_time": service["processing_time"].get(language, service["processing_time"].get("fr", "")),
+            "fees": service["fees"].get(language, service["fees"].get("fr", {})),
+            "documents": service.get("documents", []),
+            "category": service.get("category", "consular")
         }
-    ]
-    return services
+        transformed_services.append(transformed_service)
+    
+    return transformed_services
 
 @api_router.post("/service-requests")
 async def create_service_request(request: ServiceRequest):
     # Generate reference number
-    ref_number = f"DRC-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:8].upper()}"
+    ref_number = f"RDC-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:8].upper()}"
     
     request_dict = request.dict()
     request_dict["reference_number"] = ref_number
     request_dict["status"] = "submitted"
+    request_dict["submission_date"] = datetime.now(timezone.utc)
     
     service_request_obj = ServiceRequest(**request_dict)
     await db.service_requests.insert_one(service_request_obj.dict())
     
-    # Send confirmation email
-    await send_email_notification(
-        request.email,
-        f"Service Request Confirmed - {ref_number}",
-        f"""Dear {request.full_name},
-
-Your service request has been received and is being processed.
-
-Reference Number: {ref_number}
-Service Type: {request.service_type}
-Status: Submitted
-Estimated Processing Time: 5-15 business days
-
-You will receive updates via email and SMS as your request progresses.
-
-Best regards,
-Embassy of Democratic Republic of Congo
-""",
-        f"""
-        <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;'>
-            <h2 style='color: #007CE0;'>Service Request Confirmed</h2>
-            <p><strong>Reference Number:</strong> {ref_number}</p>
-            <p><strong>Service Type:</strong> {request.service_type}</p>
-            <p><strong>Status:</strong> <span style='color: #28a745;'>Submitted</span></p>
-            <div style='background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;'>
-                <h3>Next Steps:</h3>
-                <ul>
-                    <li>Your request is being reviewed by our consular team</li>
-                    <li>You will receive an appointment confirmation within 24-48 hours</li>
-                    <li>Prepare all required documents as listed in your service guide</li>
-                </ul>
-            </div>
-            <p>Embassy of Democratic Republic of Congo<br>
-            Via di Villa San Filippo, 8 - 00162 Roma<br>
-            Phone: +39 06 8540 2341</p>
-        </div>
-        """
-    )
-    
     return {
-        "message": "Service request submitted successfully",
+        "message": "Demande de service soumise avec succès",
         "reference_number": ref_number,
         "request_id": service_request_obj.id,
-        "estimated_processing": "5-15 business days"
+        "estimated_processing": "5-15 jours ouvrables"
     }
 
-@api_router.get("/available-slots")
-async def get_available_slots(service_type: str, date: Optional[str] = None):
-    query = {"status": "available", "service_type": service_type}
-    if date:
-        query["date"] = date
-    
-    slots = await db.appointment_slots.find(query).sort("date", 1).sort("time", 1).to_list(50)
-    
-    # Group by date
-    grouped_slots = {}
-    for slot in slots:
-        date_key = slot["date"]
-        if date_key not in grouped_slots:
-            grouped_slots[date_key] = []
-        grouped_slots[date_key].append({
-            "id": slot["id"],
-            "time": slot["time"],
-            "duration": slot.get("duration", 30)
-        })
-    
-    return grouped_slots
-
-@api_router.get("/news", response_model=List[NewsArticle])
-async def get_news(language: str = "en", category: Optional[str] = None, limit: int = 20):
-    query = {"status": "published", "language": language}
+@api_router.get("/news")
+async def get_news(language: str = "fr", category: Optional[str] = None, featured: Optional[bool] = None, limit: int = 20):
+    query = {"status": "published"}
     if category:
         query["category"] = category
+    if featured is not None:
+        query["featured"] = featured
     
     news_items = await db.news.find(query).sort("publish_date", -1).limit(limit).to_list(length=None)
-    return [NewsArticle(**news) for news in news_items]
+    
+    # Transform for requested language
+    transformed_news = []
+    for article in news_items:
+        if "_id" in article:
+            del article["_id"]
+        
+        transformed_article = {
+            "id": article["id"],
+            "title": article["title"].get(language, article["title"].get("fr", "")),
+            "slug": article["slug"],
+            "excerpt": article["excerpt"].get(language, article["excerpt"].get("fr", "")),
+            "content": article["content"].get(language, article["content"].get("fr", "")),
+            "author": article["author"],
+            "category": article["category"],
+            "tags": article.get("tags", []),
+            "featured_image": article.get("featured_image"),
+            "gallery": article.get("gallery", []),
+            "status": article["status"],
+            "featured": article.get("featured", False),
+            "publish_date": article.get("publish_date"),
+            "created_at": article["created_at"],
+            "views": article.get("views", 0)
+        }
+        transformed_news.append(transformed_article)
+    
+    return transformed_news
 
-@api_router.get("/news/{slug}")
-async def get_news_article(slug: str):
-    article = await db.news.find_one({"slug": slug, "status": "published"})
-    if not article:
-        raise HTTPException(status_code=404, detail="Article not found")
+@api_router.get("/tourism-attractions")
+async def get_tourism_attractions(language: str = "fr", category: Optional[str] = None, featured: Optional[bool] = None):
+    query = {"active": True}
+    if category:
+        query["category"] = category
+    if featured is not None:
+        query["featured"] = featured
     
-    # Increment views
-    await db.news.update_one({"slug": slug}, {"$inc": {"views": 1}})
+    attractions = await db.tourism_attractions.find(query).sort("order", 1).to_list(50)
     
-    return NewsArticle(**article)
+    transformed_attractions = []
+    for attraction in attractions:
+        if "_id" in attraction:
+            del attraction["_id"]
+        
+        transformed_attraction = {
+            "id": attraction["id"],
+            "title": attraction["title"].get(language, attraction["title"].get("fr", "")),
+            "description": attraction["description"].get(language, attraction["description"].get("fr", "")),
+            "location": attraction["location"],
+            "category": attraction["category"],
+            "images": attraction.get("images", []),
+            "videos": attraction.get("videos", []),
+            "featured": attraction.get("featured", False)
+        }
+        transformed_attractions.append(transformed_attraction)
+    
+    return transformed_attractions
+
+@api_router.get("/embassy-content")
+async def get_embassy_content(language: str = "fr", section: Optional[str] = None):
+    query = {"active": True}
+    if section:
+        query["section"] = section
+    
+    content_items = await db.embassy_content.find(query).sort("order", 1).to_list(50)
+    
+    transformed_content = []
+    for content in content_items:
+        if "_id" in content:
+            del content["_id"]
+        
+        transformed_item = {
+            "id": content["id"],
+            "section": content["section"],
+            "title": content["title"].get(language, content["title"].get("fr", "")),
+            "content": content["content"].get(language, content["content"].get("fr", "")),
+            "images": content.get("images", []),
+            "order": content.get("order", 0)
+        }
+        transformed_content.append(transformed_item)
+    
+    return transformed_content
 
 @api_router.post("/contact")
 async def submit_contact_form(contact: Contact):
     contact_dict = contact.dict()
     contact_dict["status"] = "new"
     contact_dict["created_at"] = datetime.now(timezone.utc)
+    contact_dict["updated_at"] = datetime.now(timezone.utc)
     
     contact_obj = Contact(**contact_dict)
     await db.contacts.insert_one(contact_obj.dict())
     
-    # Send confirmation and internal notification
-    await send_email_notification(
-        contact.email,
-        "Contact Form Received - Embassy of DRC",
-        f"""Dear {contact.full_name},
-
-Thank you for contacting the Embassy of Democratic Republic of Congo.
-
-Your message has been received and assigned reference number: DRC-CNT-{contact_obj.id[:8].upper()}
-
-Subject: {contact.subject}
-Department: {contact.department}
-Priority: {contact.priority}
-
-Our team will respond within 24-48 hours for normal inquiries, or immediately for urgent matters.
-
-Best regards,
-Embassy of Democratic Republic of Congo
-"""
-    )
-    
     return {
-        "message": "Contact form submitted successfully",
-        "reference_number": f"DRC-CNT-{contact_obj.id[:8].upper()}",
-        "expected_response": "24-48 hours"
+        "message": "Formulaire de contact soumis avec succès",
+        "reference_number": f"RDC-CNT-{contact_obj.id[:8].upper()}",
+        "expected_response": "24-48 heures"
     }
 
-@api_router.get("/documents")
-async def get_public_documents(category: Optional[str] = None):
-    query = {"access_level": "public"}
-    if category:
-        query["category"] = category
+@api_router.post("/appointments")
+async def book_appointment(appointment: Appointment):
+    appointment_dict = appointment.dict()
+    appointment_dict["created_at"] = datetime.now(timezone.utc)
+    appointment_dict["updated_at"] = datetime.now(timezone.utc)
     
-    documents = await db.documents.find(query).sort("created_at", -1).to_list(50)
-    return [Document(**doc) for doc in documents]
-
-# Analytics endpoint
-@api_router.get("/analytics/overview")
-async def get_analytics_overview():
-    today = datetime.now().date()
-    week_ago = today - timedelta(days=7)
-    month_ago = today - timedelta(days=30)
-    
-    # Get various counts
-    total_service_requests = await db.service_requests.count_documents({})
-    pending_requests = await db.service_requests.count_documents({"status": {"$in": ["submitted", "processing"]}})
-    total_contacts = await db.contacts.count_documents({})
-    unread_contacts = await db.contacts.count_documents({"status": "new"})
+    appointment_obj = Appointment(**appointment_dict)
+    await db.appointments.insert_one(appointment_obj.dict())
     
     return {
-        "service_requests": {
-            "total": total_service_requests,
-            "pending": pending_requests,
-            "this_week": await db.service_requests.count_documents({
-                "submission_date": {"$gte": datetime.combine(week_ago, datetime.min.time())}
-            })
-        },
-        "contacts": {
-            "total": total_contacts,
-            "unread": unread_contacts,
-            "this_week": await db.contacts.count_documents({
-                "created_at": {"$gte": datetime.combine(week_ago, datetime.min.time())}
-            })
-        },
-        "popular_services": [
-            {"name": "Visa Services", "requests": 45, "percentage": 35},
-            {"name": "Passport Services", "requests": 32, "percentage": 25},
-            {"name": "Consular Services", "requests": 28, "percentage": 22},
-            {"name": "Business Services", "requests": 23, "percentage": 18}
-        ]
+        "message": "Rendez-vous programmé avec succès",
+        "appointment_id": appointment_obj.id,
+        "status": "scheduled"
     }
 
 # Admin endpoints
 @api_router.get("/admin/dashboard")
 async def get_admin_dashboard(admin: str = Depends(get_current_admin)):
-    overview = await get_analytics_overview()
+    # Get comprehensive stats
+    today = datetime.now().date()
+    week_ago = today - timedelta(days=7)
+    month_ago = today - timedelta(days=30)
     
-    # Recent activities - convert ObjectId to strings
-    recent_requests = await db.service_requests.find().sort("submission_date", -1).limit(5).to_list(5)
-    recent_contacts = await db.contacts.find().sort("created_at", -1).limit(5).to_list(5)
-    
-    # Convert ObjectIds to strings for JSON serialization
-    for req in recent_requests:
-        if "_id" in req:
-            del req["_id"]
-        # Convert datetime objects to ISO strings
-        for key, value in req.items():
-            if isinstance(value, datetime):
-                req[key] = value.isoformat()
-    
-    for contact in recent_contacts:
-        if "_id" in contact:
-            del contact["_id"]
-        # Convert datetime objects to ISO strings
-        for key, value in contact.items():
-            if isinstance(value, datetime):
-                contact[key] = value.isoformat()
+    stats = {
+        "service_requests": {
+            "total": await db.service_requests.count_documents({}),
+            "pending": await db.service_requests.count_documents({"status": {"$in": ["submitted", "processing"]}}),
+            "this_week": await db.service_requests.count_documents({
+                "submission_date": {"$gte": datetime.combine(week_ago, datetime.min.time())}
+            }),
+            "this_month": await db.service_requests.count_documents({
+                "submission_date": {"$gte": datetime.combine(month_ago, datetime.min.time())}
+            })
+        },
+        "appointments": {
+            "total": await db.appointments.count_documents({}),
+            "upcoming": await db.appointments.count_documents({
+                "date": {"$gte": today.strftime("%Y-%m-%d")},
+                "status": {"$in": ["scheduled", "confirmed"]}
+            }),
+            "today": await db.appointments.count_documents({
+                "date": today.strftime("%Y-%m-%d"),
+                "status": {"$in": ["scheduled", "confirmed"]}
+            })
+        },
+        "contacts": {
+            "total": await db.contacts.count_documents({}),
+            "unread": await db.contacts.count_documents({"status": "new"}),
+            "this_week": await db.contacts.count_documents({
+                "created_at": {"$gte": datetime.combine(week_ago, datetime.min.time())}
+            })
+        },
+        "news": {
+            "total": await db.news.count_documents({}),
+            "published": await db.news.count_documents({"status": "published"}),
+            "drafts": await db.news.count_documents({"status": "draft"})
+        },
+        "media": {
+            "total": await db.media_files.count_documents({}),
+            "images": await db.media_files.count_documents({"file_type": "image"}),
+            "documents": await db.media_files.count_documents({"file_type": "document"})
+        }
+    }
     
     return {
-        "overview": overview,
-        "recent_service_requests": recent_requests,
-        "recent_contacts": recent_contacts,
+        "stats": stats,
         "admin_info": {
             "username": admin,
             "last_login": datetime.now(timezone.utc).isoformat(),
-            "active_sessions": 1
+            "permissions": ["all"]
         }
     }
 
-@api_router.get("/admin/service-requests", response_model=List[ServiceRequest])
-async def get_admin_service_requests(
-    status: Optional[str] = None,
-    service_type: Optional[str] = None,
-    admin: str = Depends(get_current_admin)
-):
-    query = {}
-    if status:
-        query["status"] = status
-    if service_type:
-        query["service_type"] = service_type
-    
-    requests = await db.service_requests.find(query).sort("submission_date", -1).to_list(100)
-    return [ServiceRequest(**req) for req in requests]
+# Service Management
+@api_router.get("/admin/services")
+async def get_admin_services(admin: str = Depends(get_current_admin)):
+    services = await db.embassy_services.find().sort("order", 1).to_list(50)
+    for service in services:
+        if "_id" in service:
+            del service["_id"]
+    return services
 
-@api_router.put("/admin/service-requests/{request_id}")
-async def update_service_request(
-    request_id: str,
-    status: str,
-    processing_notes: Optional[str] = None,
-    appointment_date: Optional[str] = None,
-    appointment_time: Optional[str] = None,
-    admin: str = Depends(get_current_admin)
-):
-    update_data = {
-        "status": status,
-        "updated_at": datetime.now(timezone.utc)
-    }
+@api_router.post("/admin/services")
+async def create_service(service: EmbassyService, admin: str = Depends(get_current_admin)):
+    service_dict = service.dict()
+    service_dict["created_at"] = datetime.now(timezone.utc)
+    service_dict["updated_at"] = datetime.now(timezone.utc)
     
-    if processing_notes:
-        update_data["processing_notes"] = processing_notes
-    if appointment_date:
-        update_data["appointment_date"] = appointment_date
-    if appointment_time:
-        update_data["appointment_time"] = appointment_time
+    await db.embassy_services.insert_one(service_dict)
+    return {"message": "Service créé avec succès", "service_id": service.id}
+
+@api_router.put("/admin/services/{service_id}")
+async def update_service(service_id: str, service: EmbassyService, admin: str = Depends(get_current_admin)):
+    service_dict = service.dict()
+    service_dict["updated_at"] = datetime.now(timezone.utc)
     
-    result = await db.service_requests.update_one(
-        {"id": request_id},
-        {"$set": update_data}
+    result = await db.embassy_services.update_one(
+        {"id": service_id},
+        {"$set": service_dict}
     )
     
     if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Service request not found")
+        raise HTTPException(status_code=404, detail="Service non trouvé")
     
-    # Get updated request for notification
-    updated_request = await db.service_requests.find_one({"id": request_id})
-    
-    # Send status update notification
-    if updated_request:
-        status_messages = {
-            "processing": "Your service request is now being processed by our consular team.",
-            "approved": f"Great news! Your service request has been approved. Please attend your appointment on {appointment_date} at {appointment_time}.",
-            "rejected": "We regret to inform you that your service request has been rejected. Please contact us for more information.",
-            "completed": "Your service request has been completed successfully. You can collect your documents during business hours."
-        }
+    return {"message": "Service mis à jour avec succès"}
+
+# Media Management
+@api_router.post("/admin/media/upload")
+async def upload_media(
+    file: UploadFile = File(...),
+    category: str = Form("general"),
+    alt_text_fr: str = Form(""),
+    alt_text_en: str = Form(""),
+    alt_text_it: str = Form(""),
+    admin: str = Depends(get_current_admin)
+):
+    try:
+        media_file = await save_uploaded_file(file, category)
         
-        await send_email_notification(
-            updated_request["email"],
-            f"Service Request Update - {updated_request.get('reference_number', request_id)}",
-            f"""Dear {updated_request['full_name']},
-
-{status_messages.get(status, f'Your service request status has been updated to: {status}')}
-
-Reference Number: {updated_request.get('reference_number', request_id)}
-Status: {status}
-{f'Processing Notes: {processing_notes}' if processing_notes else ''}
-{f'Appointment: {appointment_date} at {appointment_time}' if appointment_date and appointment_time else ''}
-
-Best regards,
-Embassy of Democratic Republic of Congo
-"""
+        # Update alt text
+        await db.media_files.update_one(
+            {"id": media_file.id},
+            {"$set": {
+                "alt_text": {
+                    "fr": alt_text_fr,
+                    "en": alt_text_en,
+                    "it": alt_text_it
+                }
+            }}
         )
-    
-    return {"message": "Service request updated successfully"}
+        
+        return {
+            "message": "Fichier téléchargé avec succès",
+            "media_id": media_file.id,
+            "file_url": media_file.file_url
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors du téléchargement: {str(e)}")
 
-@api_router.get("/admin/contacts", response_model=List[Contact])
-async def get_admin_contacts(
-    status: Optional[str] = None,
-    department: Optional[str] = None,
+@api_router.get("/admin/media")
+async def get_media_files(
+    category: Optional[str] = None,
+    file_type: Optional[str] = None,
     admin: str = Depends(get_current_admin)
 ):
     query = {}
-    if status:
-        query["status"] = status
-    if department:
-        query["department"] = department
+    if category:
+        query["category"] = category
+    if file_type:
+        query["file_type"] = file_type
     
-    contacts = await db.contacts.find(query).sort("created_at", -1).to_list(100)
-    return [Contact(**contact) for contact in contacts]
+    media_files = await db.media_files.find(query).sort("created_at", -1).to_list(100)
+    for media in media_files:
+        if "_id" in media:
+            del media["_id"]
+    
+    return media_files
 
-@api_router.put("/admin/contacts/{contact_id}")
-async def update_contact(
-    contact_id: str,
-    status: str,
-    response: Optional[str] = None,
-    assigned_to: Optional[str] = None,
-    admin: str = Depends(get_current_admin)
-):
-    update_data = {
-        "status": status,
-        "updated_at": datetime.now(timezone.utc)
-    }
-    
-    if response:
-        update_data["response"] = response
-    if assigned_to:
-        update_data["assigned_to"] = assigned_to
-    
-    result = await db.contacts.update_one(
-        {"id": contact_id},
-        {"$set": update_data}
-    )
-    
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Contact not found")
-    
-    return {"message": "Contact updated successfully"}
+# News Management
+@api_router.get("/admin/news")
+async def get_admin_news(admin: str = Depends(get_current_admin)):
+    news_items = await db.news.find().sort("created_at", -1).to_list(100)
+    for article in news_items:
+        if "_id" in article:
+            del article["_id"]
+    return news_items
 
-@api_router.post("/admin/news", response_model=NewsArticle)
+@api_router.post("/admin/news")
 async def create_news_article(article: NewsArticle, admin: str = Depends(get_current_admin)):
     article_dict = article.dict()
     article_dict["author"] = admin
@@ -675,48 +734,75 @@ async def create_news_article(article: NewsArticle, admin: str = Depends(get_cur
     if article.status == "published" and not article.publish_date:
         article_dict["publish_date"] = datetime.now(timezone.utc)
     
-    article_obj = NewsArticle(**article_dict)
-    await db.news.insert_one(article_obj.dict())
-    
-    return article_obj
+    await db.news.insert_one(article_dict)
+    return {"message": "Article créé avec succès", "article_id": article.id}
 
-@api_router.get("/admin/analytics")
-async def get_detailed_analytics(admin: str = Depends(get_current_admin)):
-    # Generate comprehensive analytics
-    overview = await get_analytics_overview()
+@api_router.put("/admin/news/{article_id}")
+async def update_news_article(article_id: str, article: NewsArticle, admin: str = Depends(get_current_admin)):
+    article_dict = article.dict()
+    article_dict["updated_at"] = datetime.now(timezone.utc)
     
-    # Service type distribution
-    service_stats = await db.service_requests.aggregate([
-        {"$group": {"_id": "$service_type", "count": {"$sum": 1}}},
-        {"$sort": {"count": -1}}
-    ]).to_list(10)
+    if article.status == "published" and not article.publish_date:
+        article_dict["publish_date"] = datetime.now(timezone.utc)
     
-    # Monthly trends (last 6 months)
-    monthly_data = []
-    for i in range(6):
-        month_start = datetime.now().replace(day=1) - timedelta(days=30*i)
-        month_end = month_start + timedelta(days=30)
-        
-        requests = await db.service_requests.count_documents({
-            "submission_date": {"$gte": month_start, "$lt": month_end}
+    result = await db.news.update_one(
+        {"id": article_id},
+        {"$set": article_dict}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Article non trouvé")
+    
+    return {"message": "Article mis à jour avec succès"}
+
+# Appointment Management
+@api_router.get("/admin/appointments")
+async def get_admin_appointments(
+    date: Optional[str] = None,
+    status: Optional[str] = None,
+    admin: str = Depends(get_current_admin)
+):
+    query = {}
+    if date:
+        query["date"] = date
+    if status:
+        query["status"] = status
+    
+    appointments = await db.appointments.find(query).sort("date", 1).sort("time", 1).to_list(100)
+    for appointment in appointments:
+        if "_id" in appointment:
+            del appointment["_id"]
+    
+    return appointments
+
+@api_router.get("/admin/calendar/{year}/{month}")
+async def get_calendar_data(year: int, month: int, admin: str = Depends(get_current_admin)):
+    # Get appointments for the month
+    start_date = datetime(year, month, 1).strftime("%Y-%m-%d")
+    if month == 12:
+        end_date = datetime(year + 1, 1, 1).strftime("%Y-%m-%d")
+    else:
+        end_date = datetime(year, month + 1, 1).strftime("%Y-%m-%d")
+    
+    appointments = await db.appointments.find({
+        "date": {"$gte": start_date, "$lt": end_date}
+    }).to_list(1000)
+    
+    # Group by date
+    calendar_data = {}
+    for appointment in appointments:
+        date_key = appointment["date"]
+        if date_key not in calendar_data:
+            calendar_data[date_key] = []
+        calendar_data[date_key].append({
+            "id": appointment["id"],
+            "time": appointment["time"],
+            "client_name": appointment["client_name"],
+            "status": appointment["status"],
+            "service_id": appointment["service_id"]
         })
-        
-        monthly_data.append({
-            "month": month_start.strftime("%B %Y"),
-            "requests": requests
-        })
     
-    return {
-        "overview": overview,
-        "service_distribution": service_stats,
-        "monthly_trends": monthly_data,
-        "top_countries": [
-            {"country": "Italy", "requests": 156, "percentage": 45},
-            {"country": "Germany", "requests": 89, "percentage": 26},
-            {"country": "France", "requests": 67, "percentage": 19},
-            {"country": "Belgium", "requests": 34, "percentage": 10}
-        ]
-    }
+    return calendar_data
 
 # Include router
 app.include_router(api_router)
