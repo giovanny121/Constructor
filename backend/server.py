@@ -759,6 +759,31 @@ async def get_admin_news(admin: str = Depends(get_current_admin)):
             del article["_id"]
     return news_items
 
+@api_router.get("/news/{slug_or_id}")
+async def get_news_detail(slug_or_id: str, language: str = "fr"):
+    article = await db.news.find_one({"$or": [{"slug": slug_or_id}, {"id": slug_or_id}]})
+    if not article:
+        raise HTTPException(status_code=404, detail="Article non trouvé")
+    if "_id" in article:
+        del article["_id"]
+    return {
+        "id": article["id"],
+        "title": article["title"].get(language, article["title"].get("fr", "")),
+        "slug": article["slug"],
+        "excerpt": article["excerpt"].get(language, article["excerpt"].get("fr", "")),
+        "content": article["content"].get(language, article["content"].get("fr", "")),
+        "author": article["author"],
+        "category": article["category"],
+        "tags": article.get("tags", []),
+        "featured_image": article.get("featured_image"),
+        "gallery": article.get("gallery", []),
+        "status": article["status"],
+        "featured": article.get("featured", False),
+        "publish_date": article.get("publish_date"),
+        "created_at": article["created_at"],
+        "views": article.get("views", 0)
+    }
+
 @api_router.post("/admin/news")
 async def create_news_article(article: NewsArticle, admin: str = Depends(get_current_admin)):
     article_dict = article.dict()
