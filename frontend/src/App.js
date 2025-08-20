@@ -196,7 +196,7 @@ const Header = () => {
               className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}
             >
               <Home className="h-4 w-4" />
-              Accueil
+              {t('home')}
             </Link>
             <Link 
               to="/services" 
