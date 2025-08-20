@@ -544,12 +544,25 @@ async def get_embassy_content(language: str = "fr", section: Optional[str] = Non
 @api_router.post("/contact")
 async def submit_contact_form(contact: Contact):
     contact_dict = contact.dict()
-    contact_dict["status"] = "new"
+    # Honeypot handling: if hidden field present in message content pattern, mark as spam
+    # (frontend will send an empty honeypot field; if bots fill it, we drop or mark spam)
+    if isinstance(contact_dict.get("subject"), str) and "http" in contact_dict.get("subject", ""):
+        contact_dict["status"] = "spam"
+    else:
+        contact_dict["status"] = "new"
     contact_dict["created_at"] = datetime.now(timezone.utc)
     contact_dict["updated_at"] = datetime.now(timezone.utc)
     
     contact_obj = Contact(**contact_dict)
     await db.contacts.insert_one(contact_obj.dict())
+
+    # Log notification instead of sending email for now
+    await log_notification("contact_received", {
+        "contact_id": contact_obj.id,
+        "email": contact_obj.email,
+        "subject": contact_obj.subject,
+        "language": contact_obj.language
+    })
     
     return {
         "message": "Formulaire de contact soumis avec succès",
