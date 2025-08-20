@@ -701,18 +701,25 @@ class EmbassyAPITester:
         self.test_get_news_detail()
         self.test_get_tourism_attractions()
         
-        # 3. Contact submission (including spam test)
+        # 3. Media endpoints (public)
+        self.test_media_endpoints()
+        
+        # 4. Contact submission (including spam test)
         self.test_contact_form()
         
-        # 4. Appointments
+        # 5. Appointments
         self.test_appointments()
         
-        # 5. Admin authentication and endpoints
+        # 6. Admin authentication and endpoints
         if self.test_admin_login():
             self.test_admin_dashboard()
             self.test_admin_appointments()
             self.test_admin_contacts()
             self.test_admin_news()
+            
+            # 7. New/Modified endpoints testing
+            self.test_admin_media_management()
+            self.test_embassy_service_model()
         
         # Summary
         print("=" * 60)
