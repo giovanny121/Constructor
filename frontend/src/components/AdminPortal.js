@@ -418,6 +418,21 @@ const AdminDashboard = ({ user, onLogout }) => {
   // Media Management Tab
   const MediaManagement = () => (
     <div className="media-management">
+        <div className="flex gap-2 items-center">
+          <select id="albumSelect" className="embassy-select w-48">
+            <option value="general">Album: Général</option>
+            <option value="home_hero">Album: Accueil (Bannière)</option>
+            <option value="home_activities">Album: Activités</option>
+            <option value="ambassador">Album: Ambassadeur</option>
+            <option value="tourism_nature">Album: Tourisme - Nature</option>
+            <option value="tourism_culture">Album: Tourisme - Culture</option>
+            <option value="documents">Album: Documents</option>
+          </select>
+          <input type="text" id="altFr" placeholder="Alt (FR)" className="input-alt" />
+          <input type="text" id="altEn" placeholder="Alt (EN)" className="input-alt" />
+          <input type="text" id="altIt" placeholder="Alt (IT)" className="input-alt" />
+        </div>
+
       <div className="management-header">
         <h2 className="management-title">Médiathèque</h2>
         <div className="media-upload-section">
