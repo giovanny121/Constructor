@@ -515,6 +515,49 @@ const AdminDashboard = ({ user, onLogout }) => {
               <Badge variant="secondary" className="media-file-type">
                 {file.file_type}
               </Badge>
+              
+              {/* Order Field */}
+              <div className="media-controls mt-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <label className="text-sm font-medium">Ordre:</label>
+                  <Input
+                    type="number"
+                    value={file.order || 0}
+                    onChange={(e) => {
+                      const newOrder = parseInt(e.target.value) || 0;
+                      updateMedia(file.id, { order: newOrder }).then(() => {
+                        fetchDashboardData();
+                      });
+                    }}
+                    onBlur={() => {
+                      // Trigger refresh after blur
+                      setTimeout(() => fetchDashboardData(), 500);
+                    }}
+                    className="w-20 h-8 text-sm"
+                    min="0"
+                    data-testid={`order-field-${file.id}`}
+                  />
+                </div>
+                
+                {/* Featured Toggle */}
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant={file.featured ? "default" : "outline"}
+                    onClick={() => {
+                      const newFeatured = !file.featured;
+                      updateMedia(file.id, { featured: newFeatured }).then(() => {
+                        fetchDashboardData();
+                      });
+                    }}
+                    className="h-8 text-xs"
+                    data-testid={`featured-toggle-${file.id}`}
+                  >
+                    <Star className="h-3 w-3 mr-1" />
+                    {file.featured ? 'Featured' : 'Set Featured'}
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         ))}
