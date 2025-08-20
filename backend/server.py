@@ -154,6 +154,10 @@ class TourismAttraction(BaseModel):
     location: str
     category: str  # wildlife, nature, culture, adventure, city
     images: List[str] = []
+    videos: List[str] = []
+    featured: bool = False
+    active: bool = True
+    order: int = 0
 
 class CalendarBlock(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
