@@ -86,7 +86,7 @@ export const NewsPage = () => {
                     <span className="news-views">👁 {a.views || 0}</span>
                   </div>
                 </div>
-                <CardTitle className="news-title-detailed">{a.title}</CardTitle>
+                <CardTitle className="news-title-detailed">{pickText(a.title, language)}</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription className="news-content-preview">{a.excerpt}</CardDescription>
