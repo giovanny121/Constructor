@@ -119,11 +119,14 @@ class EmbassyAPITester:
         try:
             timestamp = datetime.now().strftime("%H%M%S")
             test_data = {
-                "name": f"Contact Test {timestamp}",
+                "type": "general",
+                "full_name": f"Contact Test {timestamp}",
                 "email": f"contact{timestamp}@example.com",
+                "phone": f"+39 123 456 {timestamp[-3:]}",
                 "subject": "Test Contact Form",
                 "message": "This is a test message from the contact form",
-                "language": "en"
+                "department": "general",
+                "priority": "normal"
             }
             
             response = requests.post(
@@ -137,7 +140,8 @@ class EmbassyAPITester:
             
             if success:
                 result = response.json()
-                details += f", Message: {result.get('message', 'No message')}"
+                ref_number = result.get('reference_number')
+                details += f", Reference: {ref_number}, Message: {result.get('message', 'No message')}"
             else:
                 try:
                     error_data = response.json()
