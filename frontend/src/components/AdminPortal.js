@@ -416,6 +416,16 @@ const AdminDashboard = ({ user, onLogout }) => {
   );
 
   // Media Management Tab
+  const [albumFilter, setAlbumFilter] = useState('');
+  const filterAlbum = async (album) => {
+    setAlbumFilter(album);
+    const token = localStorage.getItem('adminToken');
+    const headers = { Authorization: `Bearer ${token}` };
+    const url = `${API}/admin/media${album?`?album=${album}`:''}`;
+    const res = await axios.get(url, { headers });
+    setMediaFiles(res.data||[]);
+  };
+
   const MediaManagement = () => (
     <div className="media-management">
         <div className="flex gap-2 items-center">
