@@ -292,7 +292,407 @@ const Header = () => {
   );
 };
 
-// HomePage and ServicesPage code unchanged for brevity (existing content)
+// HomePage Component
+const HomePage = () => {
+  const { language, t } = useLanguage();
+  
+  return (
+    <div className="homepage">
+      {/* Hero Section */}
+      <section className="hero-section">
+        <div className="hero-background">
+          <img 
+            src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=1600" 
+            alt="RDC Landscape" 
+            className="hero-image"
+          />
+        </div>
+        <div className="hero-overlay" />
+        <div className="container mx-auto px-4">
+          <div className="hero-content">
+            <div className="hero-text">
+              <h1 className="hero-title">Ambassade de la République Démocratique du Congo</h1>
+              <p className="hero-subtitle">Votre partenaire diplomatique en Italie</p>
+              <p className="hero-description">
+                Nous offrons des services consulaires complets pour les citoyens congolais et facilitons les relations diplomatiques entre la RDC et l'Italie.
+              </p>
+              <div className="hero-actions">
+                <Link to="/services">
+                  <Button className="primary-button">
+                    <Briefcase className="h-5 w-5 mr-2" />
+                    Nos Services
+                  </Button>
+                </Link>
+                <Link to="/contact">
+                  <Button className="secondary-button">
+                    <MessageSquare className="h-5 w-5 mr-2" />
+                    Nous Contacter
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="stats-section">
+        <div className="container mx-auto px-4">
+          <div className="stats-grid">
+            <div className="stat-card">
+              <div className="stat-icon">
+                <Users className="h-8 w-8" />
+              </div>
+              <div>
+                <div className="stat-number">15,000+</div>
+                <div className="stat-label">Citoyens assistés</div>
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon">
+                <FileText className="h-8 w-8" />
+              </div>
+              <div>
+                <div className="stat-number">5,000+</div>
+                <div className="stat-label">Documents traités</div>
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon">
+                <Globe className="h-8 w-8" />
+              </div>
+              <div>
+                <div className="stat-number">50+</div>
+                <div className="stat-label">Partenariats</div>
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon">
+                <Shield className="h-8 w-8" />
+              </div>
+              <div>
+                <div className="stat-number">24/7</div>
+                <div className="stat-label">Assistance d'urgence</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Featured Services */}
+      <section className="featured-services">
+        <div className="container mx-auto px-4">
+          <div className="section-header">
+            <h2 className="section-title">Services Principaux</h2>
+            <p className="section-subtitle">
+              Découvrez nos services consulaires et administratifs
+            </p>
+          </div>
+          
+          <div className="services-grid">
+            <Card className="service-card">
+              <CardHeader>
+                <div className="service-icon">
+                  <IdCard className="h-8 w-8" />
+                </div>
+                <CardTitle className="service-title">Passeports & Visas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="service-description">
+                  Renouvellement de passeports congolais et demandes de visas pour l'Italie
+                </CardDescription>
+                <div className="service-details">
+                  <Badge className="processing-time">
+                    <Clock className="h-4 w-4 mr-1" />
+                    5-10 jours
+                  </Badge>
+                </div>
+                <Button className="service-button">
+                  Demander un Service
+                  <ChevronRight className="h-4 w-4 ml-2" />
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="service-card">
+              <CardHeader>
+                <div className="service-icon">
+                  <FileText className="h-8 w-8" />
+                </div>
+                <CardTitle className="service-title">Légalisation</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="service-description">
+                  Légalisation de documents officiels et certification d'actes
+                </CardDescription>
+                <div className="service-details">
+                  <Badge className="processing-time">
+                    <Clock className="h-4 w-4 mr-1" />
+                    3-5 jours
+                  </Badge>
+                </div>
+                <Button className="service-button">
+                  Demander un Service
+                  <ChevronRight className="h-4 w-4 ml-2" />
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="service-card">
+              <CardHeader>
+                <div className="service-icon">
+                  <Users className="h-8 w-8" />
+                </div>
+                <CardTitle className="service-title">État Civil</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="service-description">
+                  Actes de naissance, mariage, décès et autres documents d'état civil
+                </CardDescription>
+                <div className="service-details">
+                  <Badge className="processing-time">
+                    <Clock className="h-4 w-4 mr-1" />
+                    7-14 jours
+                  </Badge>
+                </div>
+                <Button className="service-button">
+                  Demander un Service
+                  <ChevronRight className="h-4 w-4 ml-2" />
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="section-footer">
+            <Link to="/services">
+              <Button className="view-all-button">
+                Voir Tous les Services
+                <ArrowRight className="h-4 w-4 ml-2" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+// ServicesPage Component
+const ServicesPage = () => {
+  const { language, t } = useLanguage();
+  
+  const services = [
+    {
+      id: 1,
+      title: "Passeports Congolais",
+      description: "Délivrance et renouvellement de passeports pour les citoyens congolais",
+      icon: "passport",
+      processing_time: "5-10 jours ouvrables",
+      requirements: [
+        "Ancien passeport (si renouvellement)",
+        "Acte de naissance légalisé",
+        "2 photos d'identité récentes",
+        "Justificatif de domicile"
+      ],
+      fees: {
+        new: "€120",
+        renewal: "€100"
+      }
+    },
+    {
+      id: 2,
+      title: "Légalisation de Documents",
+      description: "Légalisation d'actes et documents officiels congolais",
+      icon: "document",
+      processing_time: "3-5 jours ouvrables",
+      requirements: [
+        "Document original",
+        "Copie certifiée conforme",
+        "Pièce d'identité",
+        "Formulaire de demande"
+      ],
+      fees: {
+        standard: "€25",
+        urgent: "€50"
+      }
+    },
+    {
+      id: 3,
+      title: "Actes d'État Civil",
+      description: "Délivrance d'actes de naissance, mariage, décès",
+      icon: "certificate",
+      processing_time: "7-14 jours ouvrables",
+      requirements: [
+        "Demande écrite motivée",
+        "Pièce d'identité du demandeur",
+        "Justificatif de lien de parenté",
+        "Frais de dossier"
+      ],
+      fees: {
+        birth: "€30",
+        marriage: "€35",
+        death: "€30"
+      }
+    }
+  ];
+
+  return (
+    <div className="services-page">
+      <div className="page-header">
+        <h1 className="page-title">Services Consulaires</h1>
+        <p className="page-subtitle">
+          Services officiels de l'Ambassade de la RDC en Italie
+        </p>
+      </div>
+
+      <div className="container mx-auto px-4 py-12">
+        <div className="services-grid-full">
+          {services.map((service) => (
+            <Card key={service.id} className="service-card-detailed">
+              <CardHeader>
+                <div className="service-header">
+                  <div className="service-icon-large">
+                    <FileText className="h-12 w-12" />
+                  </div>
+                  <div>
+                    <CardTitle className="service-title-large">{service.title}</CardTitle>
+                    <CardDescription className="service-description-large">
+                      {service.description}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="service-details-grid">
+                  <div className="service-detail-section">
+                    <h4 className="detail-title">Délai de traitement</h4>
+                    <Badge className="processing-badge">
+                      <Clock className="h-4 w-4 mr-2" />
+                      {service.processing_time}
+                    </Badge>
+                  </div>
+                  
+                  <div className="service-detail-section">
+                    <h4 className="detail-title">Tarifs</h4>
+                    <div className="fees-list">
+                      {Object.entries(service.fees).map(([type, amount]) => (
+                        <div key={type} className="fee-item">
+                          {type}: <strong>{amount}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <div className="service-detail-section full-width">
+                    <h4 className="detail-title">Documents requis</h4>
+                    <ul className="requirements-list">
+                      {service.requirements.map((req, index) => (
+                        <li key={index} className="requirement-item">
+                          <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
+                          {req}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+                
+                <div className="service-actions">
+                  <Button className="request-service-button">
+                    <CalendarIcon className="h-4 w-4 mr-2" />
+                    Prendre Rendez-vous
+                  </Button>
+                  <Button className="contact-button">
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Plus d'infos
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Footer Component
+const Footer = () => {
+  const { language, t } = useLanguage();
+  
+  return (
+    <footer className="embassy-footer">
+      <div className="container mx-auto px-4 py-16">
+        <div className="footer-content">
+          <div className="footer-section">
+            <div className="footer-logo">
+              <img 
+                src="https://images.unsplash.com/photo-1664331746392-cb3a90a8c1ab?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwxfHxjb25nbyUyMGZsYWd8ZW58MHx8fHwxNzU1Njc2MTg3fDA&ixlib=rb-4.1.0&q=85" 
+                alt="Drapeau du Congo" 
+                className="h-12 w-18 object-cover rounded-md"
+              />
+              <div>
+                <h3 className="footer-title">Ambassade RDC</h3>
+                <p className="footer-subtitle">République Démocratique du Congo</p>
+              </div>
+            </div>
+            <p className="footer-description">
+              L'Ambassade de la République Démocratique du Congo en Italie est votre 
+              partenaire diplomatique pour tous vos besoins consulaires et administratifs.
+            </p>
+          </div>
+
+          <div className="footer-section">
+            <h4 className="footer-heading">Contact</h4>
+            <div className="footer-contact">
+              <p>Via di Villa San Filippo, 8</p>
+              <p>00162 Roma, Italie</p>
+              <p>Tél: +39 06 8540 2341</p>
+              <p className="emergency">Urgence: +39 342 123 4567</p>
+              <p>Email: info@ambassade-rdc.it</p>
+            </div>
+          </div>
+
+          <div className="footer-section">
+            <h4 className="footer-heading">Liens Utiles</h4>
+            <div className="footer-links">
+              <Link to="/services">Services Consulaires</Link>
+              <Link to="/tourism">Tourisme RDC</Link>
+              <Link to="/news">Actualités</Link>
+              <Link to="/contact">Nous Contacter</Link>
+              <a href="#" target="_blank">Gouvernement RDC</a>
+              <a href="#" target="_blank">Ministère des Affaires Étrangères</a>
+            </div>
+          </div>
+
+          <div className="footer-section">
+            <h4 className="footer-heading">Horaires</h4>
+            <div className="footer-hours">
+              <p><strong>Lundi - Vendredi</strong></p>
+              <p>9h00 - 17h00</p>
+              <p><strong>Samedi</strong></p>
+              <p>9h00 - 13h00</p>
+              <p><strong>Dimanche</strong></p>
+              <p>Fermé</p>
+              <p className="emergency-hours">Urgences 24h/7j</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <div className="footer-copyright">
+            © 2024 Ambassade de la République Démocratique du Congo en Italie. 
+            Tous droits réservés.
+          </div>
+          <div className="footer-badges">
+            <Badge className="footer-badge">Officiel</Badge>
+            <Badge className="footer-badge">Sécurisé</Badge>
+            <Badge className="footer-badge">Certifié</Badge>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+};
 
 // Import completed pages
 import { NewsPage, NewsDetailPage, TourismPage, ContactPage } from './components/CompletePages';
