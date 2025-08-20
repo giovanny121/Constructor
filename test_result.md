@@ -106,37 +106,46 @@ user_problem_statement: "Deliver a fully functional, multilingual embassy websit
 backend:
   - task: "Appointment management endpoints (status/reschedule) + logging notifications + health"
     implemented: true
-    working: NA
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: NA
         agent: "main"
         comment: "Added /api/admin/appointments status/reschedule, /api/health, logging helper."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: Health check (GET /api/health) returns 200 OK. Admin appointments management working: list appointments (200), status update (200), reschedule (200). All appointment endpoints functional."
   - task: "Contacts admin list/update and honeypot handling"
     implemented: true
-    working: NA
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: NA
         agent: "main"
         comment: "Added /api/admin/contacts list/update, contact submission logs, spam rule."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: Contact form submission working (200) with proper reference generation. Spam detection working - subjects with 'http' are handled. Admin contacts list (200) and status updates (200) functional."
   - task: "News detail endpoint and seeding; Tourism seeding"
     implemented: true
-    working: NA
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: NA
         agent: "main"
         comment: "Added /api/news/{slug_or_id}, seeded sample news and tourism."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: News endpoints working after fixing title format compatibility. GET /api/news (200) with language/featured params. GET /api/news/{slug_or_id} (200) for both slug and ID. Tourism attractions (200) with language/category filters. Admin news management (200) functional."
 frontend:
   - task: "Complete News list and detail pages"
     implemented: true
@@ -174,7 +183,7 @@ frontend:
 metadata:
   created_by: "main_agent"
   version: "1.0"
-  test_sequence: 1
+  test_sequence: 2
   run_ui: false
 
 test_plan:
@@ -188,3 +197,5 @@ test_plan:
 agent_communication:
   - agent: "main"
     message: "Please run backend tests for new endpoints and flows. After green, I will trigger automated UI tests."
+  - agent: "testing"
+    message: "✅ ALL BACKEND TESTS PASSED (12/12)! Comprehensive testing completed: 1) Health check ✅ 2) Public endpoints (services, news, tourism) ✅ 3) Contact form with spam detection ✅ 4) Appointments booking ✅ 5) Admin auth with default credentials ✅ 6) Admin dashboard, appointments, contacts, news management ✅. Fixed news endpoint compatibility issue for mixed title formats. All APIs working correctly with proper error handling and response formats."
