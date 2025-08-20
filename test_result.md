@@ -164,6 +164,9 @@ frontend:
       - working: true
         agent: "testing"
         comment: "✅ FIXED: News page now working correctly. Shows 2 articles with proper article count display. Article detail pages load successfully with title and content. Navigation between news list and detail views functional."
+      - working: true
+        agent: "testing"
+        comment: "✅ VALIDATED: News page displays 2 articles correctly using pickText function. No React object render errors found. Titles and excerpts display properly with multilingual support. First article: 'Congo-Italy Economic Partnership Summit' with proper excerpt."
   - task: "Complete Tourism and Contact pages (honeypot)"
     implemented: true
     working: true
