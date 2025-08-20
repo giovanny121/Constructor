@@ -573,16 +573,25 @@ async def submit_contact_form(contact: Contact):
 @api_router.post("/appointments")
 async def book_appointment(appointment: Appointment):
     appointment_dict = appointment.dict()
+    appointment_dict["status"] = appointment_dict.get("status") or "scheduled"
     appointment_dict["created_at"] = datetime.now(timezone.utc)
     appointment_dict["updated_at"] = datetime.now(timezone.utc)
     
     appointment_obj = Appointment(**appointment_dict)
     await db.appointments.insert_one(appointment_obj.dict())
+
+    await log_notification("appointment_booked", {
+        "appointment_id": appointment_obj.id,
+        "date": appointment_obj.date,
+        "time": appointment_obj.time,
+        "service_id": appointment_obj.service_id,
+        "client_email": appointment_obj.client_email
+    })
     
     return {
         "message": "Rendez-vous programmé avec succès",
         "appointment_id": appointment_obj.id,
-        "status": "scheduled"
+        "status": appointment_obj.status
     }
 
 # Utility: logging notifications instead of sending
