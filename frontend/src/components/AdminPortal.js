@@ -532,10 +532,6 @@ const AdminDashboard = ({ user, onLogout }) => {
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-56 embassy-select"><SelectValue placeholder="Statut" /></SelectTrigger>
 
-        {/* Contacts Tab */}
-        <TabsContent value="contacts">
-          <ContactsTab />
-        </TabsContent>
 
               <SelectContent>
                 <SelectItem value="">Tous</SelectItem>
