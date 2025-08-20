@@ -237,6 +237,15 @@ export const ContactPage = () => {
   const [result, setResult] = useState(null);
   const [hp, setHp] = useState(""); // honeypot
 
+  // Booking widget state
+  const [services, setServices] = useState([]);
+  const [selService, setSelService] = useState("");
+  const [date, setDate] = useState("");
+  const [slots, setSlots] = useState([]);
+  const [selTime, setSelTime] = useState("");
+  const [booking, setBooking] = useState({ full_name: "", email: "", phone: "" });
+  const [bookingMsg, setBookingMsg] = useState(null);
+
   useEffect(() => {
     // Inject Leaflet assets if not already present
     const ensureLeaflet = async () => {
@@ -270,23 +279,67 @@ export const ContactPage = () => {
       }
     };
     ensureLeaflet();
-  }, []);
+
+    // Load services for booking widget
+    const loadServices = async () => {
+      try {
+        const res = await axios.get(`${API}/services?language=${language}`);
+        setServices(res.data || []);
+        if ((res.data || []).length > 0) setSelService(res.data[0].id);
+      } catch {}
+    };
+    loadServices();
+  }, [language]);
+
+  useEffect(() => {
+    const fetchSlots = async () => {
+      setSlots([]);
+      setSelTime("");
+      if (!selService || !date) return;
+      try {
+        const res = await axios.get(`${API}/availability?date=${date}&service_id=${selService}`);
+        setSlots(res.data.slots || []);
+      } catch {}
+    };
+    fetchSlots();
+  }, [selService, date]);
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setResult(null);
     try {
-      // if honeypot filled, tweak subject to trigger spam rule
       const payload = { ...form };
       if (hp) payload.subject = `${payload.subject} http`;
       const res = await axios.post(`${API}/contact`, payload);
       setResult({ ok: true, msg: res.data.message + ` Référence: ${res.data.reference_number}` });
-      setForm({ full_name: "", email: "", phone: "", subject: "", message: "", department: "general", priority: "normal", language });
+      setForm({ type: 'general', full_name: "", email: "", phone: "", subject: "", message: "", department: "general", priority: "normal", language });
       setHp("");
     } catch (e) {
       setResult({ ok: false, msg: "Erreur lors de l'envoi. Réessayez." });
     } finally { setLoading(false); }
+  };
+
+  const bookAppointment = async (e) => {
+    e.preventDefault();
+    setBookingMsg(null);
+    try {
+      if (!selService || !date || !selTime) { setBookingMsg({ok:false, msg:'Veuillez sélectionner un service, une date et une heure.'}); return; }
+      const payload = {
+        date,
+        time: selTime,
+        service_id: selService,
+        client_name: booking.full_name,
+        client_email: booking.email,
+        client_phone: booking.phone
+      };
+      const res = await axios.post(`${API}/appointments`, payload);
+      setBookingMsg({ ok:true, msg: `Rendez-vous réservé (${res.data.status}). ID: ${res.data.appointment_id}` });
+      setBooking({ full_name:"", email:"", phone:"" });
+      setDate(""); setSelTime("");
+    } catch (err) {
+      setBookingMsg({ ok:false, msg: "Réservation échouée. Réessayez." });
+    }
   };
 
   return (
