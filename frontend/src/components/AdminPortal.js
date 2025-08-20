@@ -689,7 +689,7 @@ const AdminDashboard = ({ user, onLogout }) => {
 
 
               <SelectContent>
-                <SelectItem value="">Tous</SelectItem>
+                <SelectItem value="all">Tous</SelectItem>
                 <SelectItem value="scheduled">Planifié</SelectItem>
                 <SelectItem value="confirmed">Confirmé</SelectItem>
                 <SelectItem value="completed">Terminé</SelectItem>
