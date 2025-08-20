@@ -483,6 +483,111 @@ const AdminDashboard = ({ user, onLogout }) => {
     </div>
   );
 
+
+  // Appointments Tab - basic functional version
+  const AppointmentsTab = () => {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [dateFilter, setDateFilter] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
+
+    const token = localStorage.getItem('adminToken');
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const load = async () => {
+      setLoading(true);
+      try {
+        const params = [];
+        if (dateFilter) params.push(`date=${encodeURIComponent(dateFilter)}`);
+        if (statusFilter) params.push(`status=${encodeURIComponent(statusFilter)}`);
+        const url = `${API}/admin/appointments${params.length?`?${params.join('&')}`:''}`;
+        const res = await axios.get(url, { headers });
+        setItems(res.data || []);
+      } catch (e) {
+        setItems([]);
+      } finally { setLoading(false); }
+    };
+
+    useEffect(() => { load(); }, []);
+
+    const updateStatus = async (id, action) => {
+      await axios.put(`${API}/admin/appointments/${id}/status?action=${action}`, {}, { headers });
+      await load();
+    };
+
+    const reschedule = async (id) => {
+      const new_date = prompt('Nouvelle date (YYYY-MM-DD)');
+      const new_time = prompt('Nouvelle heure (HH:MM)');
+      if (!new_date || !new_time) return;
+      await axios.put(`${API}/admin/appointments/${id}/reschedule?new_date=${encodeURIComponent(new_date)}&new_time=${encodeURIComponent(new_time)}`, {}, { headers });
+      await load();
+    };
+
+    return (
+      <div className="p-6">
+        <div className="management-header">
+          <h2 className="management-title">Rendez-vous</h2>
+          <div className="flex gap-3">
+            <Input placeholder="Date YYYY-MM-DD" value={dateFilter} onChange={(e)=>setDateFilter(e.target.value)} />
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-56 embassy-select"><SelectValue placeholder="Statut" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Tous</SelectItem>
+                <SelectItem value="scheduled">Planifié</SelectItem>
+                <SelectItem value="confirmed">Confirmé</SelectItem>
+                <SelectItem value="completed">Terminé</SelectItem>
+                <SelectItem value="cancelled">Annulé</SelectItem>
+                <SelectItem value="no_show">Absent</SelectItem>
+                <SelectItem value="rejected">Rejeté</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button onClick={load}>Actualiser</Button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="loading-container"><div className="loading-spinner-small" /></div>
+        ) : items.length === 0 ? (
+          <div className="empty-state"><h3>Aucun rendez-vous</h3></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="text-left">
+                  <th className="p-3">Date</th>
+                  <th className="p-3">Heure</th>
+                  <th className="p-3">Service</th>
+                  <th className="p-3">Client</th>
+                  <th className="p-3">Statut</th>
+                  <th className="p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((it)=> (
+                  <tr key={it.id} className="border-t">
+                    <td className="p-3">{it.date}</td>
+                    <td className="p-3">{it.time}</td>
+                    <td className="p-3">{it.service_id}</td>
+                    <td className="p-3">{it.client_name} ({it.client_email})</td>
+                    <td className="p-3">{it.status}</td>
+                    <td className="p-3 flex gap-2">
+                      <Button size="sm" variant="outline" onClick={()=>updateStatus(it.id,'confirm')}>Confirmer</Button>
+                      <Button size="sm" variant="outline" onClick={()=>updateStatus(it.id,'complete')}>Terminer</Button>
+                      <Button size="sm" variant="outline" onClick={()=>updateStatus(it.id,'cancel')}>Annuler</Button>
+                      <Button size="sm" variant="outline" onClick={()=>updateStatus(it.id,'no_show')}>Absent</Button>
+                      <Button size="sm" variant="destructive" onClick={()=>updateStatus(it.id,'reject')}>Rejeter</Button>
+                      <Button size="sm" onClick={()=>reschedule(it.id)}>Reprogrammer</Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="admin-dashboard">
       <div className="admin-header">
