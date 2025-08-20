@@ -12,6 +12,13 @@ import { useLanguage } from "../contexts/LanguageContext";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+const pickText = (val, language) => {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val === 'object') return val[language] || val.fr || Object.values(val)[0] || '';
+  return String(val);
+};
+
 export const NewsPage = () => {
   const { language } = useLanguage();
   const [items, setItems] = useState([]);
