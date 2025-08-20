@@ -17,7 +17,7 @@ class EmbassyAPITester:
         self.admin_token = None
         self.tests_run = 0
         self.tests_passed = 0
-        self.test_appointment_id = None
+        self.test_service_request_id = None
 
     def log_test(self, name, success, details=""):
         """Log test results"""
