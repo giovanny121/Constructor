@@ -167,7 +167,7 @@ class EmbassyContent(BaseModel):
 
 class Contact(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    type: str  # general, complaint, suggestion, business, appointment
+    type: Optional[str] = "general"  # general, complaint, suggestion, business, appointment
     full_name: str
     email: EmailStr
     phone: Optional[str] = None
