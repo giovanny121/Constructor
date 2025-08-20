@@ -155,7 +155,32 @@ class EmbassyAPITester:
             self.log_test("Contact Form (POST /api/contact)", False, str(e))
             return False
 
-    def test_get_news(self):
+    def test_available_slots(self):
+        """Test available appointment slots"""
+        try:
+            response = requests.get(f"{self.api_url}/available-slots?service_type=visa", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                slots = response.json()
+                if isinstance(slots, dict):
+                    total_slots = sum(len(day_slots) for day_slots in slots.values())
+                    details += f", Available slots: {total_slots} across {len(slots)} dates"
+                else:
+                    details += f", Unexpected response format: {type(slots)}"
+            else:
+                try:
+                    error_data = response.json()
+                    details += f", Error: {error_data}"
+                except:
+                    details += f", Response: {response.text[:200]}"
+            
+            self.log_test("Available Slots (GET /api/available-slots)", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Available Slots (GET /api/available-slots)", False, str(e))
+            return False
         """Test news endpoint"""
         try:
             # Test with different languages
