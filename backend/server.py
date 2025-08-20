@@ -698,6 +698,27 @@ async def update_service(service_id: str, service: EmbassyService, admin: str = 
     
     return {"message": "Service mis à jour avec succès"}
 
+# Contacts Management (Admin)
+@api_router.get("/admin/contacts")
+async def list_contacts(status: Optional[str] = None, admin: str = Depends(get_current_admin)):
+    query = {}
+    if status:
+        query["status"] = status
+    items = await db.contacts.find(query).sort("created_at", -1).to_list(200)
+    for it in items:
+        if "_id" in it:
+            del it["_id"]
+    return items
+
+@api_router.put("/admin/contacts/{contact_id}")
+async def update_contact(contact_id: str, update: Dict[str, Any], admin: str = Depends(get_current_admin)):
+    update["updated_at"] = datetime.now(timezone.utc)
+    result = await db.contacts.update_one({"id": contact_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Message non trouvé")
+    await log_notification("contact_updated", {"contact_id": contact_id, "update": update, "by": admin})
+    return {"message": "Message mis à jour"}
+
 # Media Management
 @api_router.post("/admin/media/upload")
 async def upload_media(
