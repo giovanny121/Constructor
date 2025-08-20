@@ -69,82 +69,158 @@ class EmbassyAPITester:
             self.log_test("Get Embassy Services (GET /api/services)", False, str(e))
             return False
 
-    def test_create_service_request(self):
-        """Test service request creation"""
+    def test_get_news(self):
+        """Test news endpoint with different parameters"""
         try:
-            # Generate unique test data
-            timestamp = datetime.now().strftime("%H%M%S")
-            test_data = {
-                "service_type": "visa",
-                "full_name": f"Test User {timestamp}",
-                "email": f"test{timestamp}@example.com",
-                "phone": f"+39 123 456 {timestamp[-3:]}",
-                "nationality": "Italian",
-                "passport_number": f"IT{timestamp}789",
-                "purpose": "Tourism to Democratic Republic of Congo"
-            }
-            
-            response = requests.post(
-                f"{self.api_url}/service-requests", 
-                json=test_data,
-                timeout=10
-            )
-            
+            # Test basic news endpoint
+            response = requests.get(f"{self.api_url}/news", timeout=10)
             success = response.status_code == 200
             details = f"Status: {response.status_code}"
             
             if success:
-                result = response.json()
-                self.test_service_request_id = result.get('request_id')
-                ref_number = result.get('reference_number')
-                details += f", Reference: {ref_number}, Request ID: {self.test_service_request_id}"
-            else:
-                try:
-                    error_data = response.json()
-                    details += f", Error: {error_data}"
-                except:
-                    details += f", Response: {response.text[:200]}"
+                news_items = response.json()
+                details += f", News count: {len(news_items)}"
+                
+                # Test with language parameter
+                response_fr = requests.get(f"{self.api_url}/news?language=fr", timeout=10)
+                response_en = requests.get(f"{self.api_url}/news?language=en", timeout=10)
+                
+                if response_fr.status_code == 200 and response_en.status_code == 200:
+                    details += f", Language support: OK"
+                else:
+                    details += f", Language support: Issues"
+                
+                # Test with featured parameter
+                response_featured = requests.get(f"{self.api_url}/news?featured=true", timeout=10)
+                if response_featured.status_code == 200:
+                    featured_news = response_featured.json()
+                    details += f", Featured news: {len(featured_news)}"
             
-            self.log_test("Create Service Request (POST /api/service-requests)", success, details)
+            self.log_test("Get News (GET /api/news)", success, details)
             return success
         except Exception as e:
-            self.log_test("Create Service Request (POST /api/service-requests)", False, str(e))
+            self.log_test("Get News (GET /api/news)", False, str(e))
+            return False
+
+    def test_get_news_detail(self):
+        """Test news detail endpoint with seeded content"""
+        try:
+            # First get news list to find a seeded article
+            response = requests.get(f"{self.api_url}/news", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Get News Detail (GET /api/news/{slug_or_id})", False, "Could not fetch news list")
+                return False
+            
+            news_items = response.json()
+            if not news_items:
+                self.log_test("Get News Detail (GET /api/news/{slug_or_id})", False, "No news items found")
+                return False
+            
+            # Test with first news item slug
+            first_news = news_items[0]
+            slug = first_news.get('slug')
+            news_id = first_news.get('id')
+            
+            success = True
+            details = ""
+            
+            # Test with slug
+            if slug:
+                response_slug = requests.get(f"{self.api_url}/news/{slug}", timeout=10)
+                slug_success = response_slug.status_code == 200
+                details += f"Slug test: {response_slug.status_code}"
+                if not slug_success:
+                    success = False
+            
+            # Test with ID
+            if news_id:
+                response_id = requests.get(f"{self.api_url}/news/{news_id}", timeout=10)
+                id_success = response_id.status_code == 200
+                details += f", ID test: {response_id.status_code}"
+                if not id_success:
+                    success = False
+            
+            self.log_test("Get News Detail (GET /api/news/{slug_or_id})", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Get News Detail (GET /api/news/{slug_or_id})", False, str(e))
+            return False
+
+    def test_get_tourism_attractions(self):
+        """Test tourism attractions endpoint"""
+        try:
+            response = requests.get(f"{self.api_url}/tourism-attractions", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                attractions = response.json()
+                details += f", Attractions count: {len(attractions)}"
+                
+                # Test with language parameter
+                response_lang = requests.get(f"{self.api_url}/tourism-attractions?language=en", timeout=10)
+                if response_lang.status_code == 200:
+                    details += f", Language support: OK"
+                
+                # Test with category parameter
+                response_cat = requests.get(f"{self.api_url}/tourism-attractions?category=wildlife", timeout=10)
+                if response_cat.status_code == 200:
+                    details += f", Category filter: OK"
+            
+            self.log_test("Get Tourism Attractions (GET /api/tourism-attractions)", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Get Tourism Attractions (GET /api/tourism-attractions)", False, str(e))
             return False
 
     def test_contact_form(self):
-        """Test contact form submission"""
+        """Test contact form submission including spam detection"""
         try:
             timestamp = datetime.now().strftime("%H%M%S")
-            test_data = {
+            
+            # Test normal contact submission
+            normal_data = {
                 "type": "general",
-                "full_name": f"Contact Test {timestamp}",
-                "email": f"contact{timestamp}@example.com",
+                "full_name": f"Marco Rossi {timestamp}",
+                "email": f"marco.rossi{timestamp}@example.com",
                 "phone": f"+39 123 456 {timestamp[-3:]}",
-                "subject": "Test Contact Form",
-                "message": "This is a test message from the contact form",
+                "subject": "Richiesta informazioni visto",
+                "message": "Buongiorno, vorrei informazioni sui requisiti per il visto turistico.",
                 "department": "general",
-                "priority": "normal"
+                "priority": "normal",
+                "language": "it"
             }
             
             response = requests.post(
                 f"{self.api_url}/contact",
-                json=test_data,
+                json=normal_data,
                 timeout=10
             )
             
             success = response.status_code == 200
-            details = f"Status: {response.status_code}"
+            details = f"Normal submission - Status: {response.status_code}"
             
             if success:
                 result = response.json()
                 ref_number = result.get('reference_number')
-                details += f", Reference: {ref_number}, Message: {result.get('message', 'No message')}"
-            else:
-                try:
-                    error_data = response.json()
-                    details += f", Error: {error_data}"
-                except:
-                    details += f", Response: {response.text[:200]}"
+                details += f", Reference: {ref_number}"
+                
+                # Test spam detection (subject with 'http')
+                spam_data = normal_data.copy()
+                spam_data['subject'] = "Check this http://spam-link.com"
+                spam_data['email'] = f"spam{timestamp}@example.com"
+                
+                spam_response = requests.post(
+                    f"{self.api_url}/contact",
+                    json=spam_data,
+                    timeout=10
+                )
+                
+                if spam_response.status_code == 200:
+                    spam_result = spam_response.json()
+                    details += f", Spam test: {spam_response.status_code}"
+                else:
+                    details += f", Spam test failed: {spam_response.status_code}"
             
             self.log_test("Contact Form (POST /api/contact)", success, details)
             return success
@@ -152,20 +228,36 @@ class EmbassyAPITester:
             self.log_test("Contact Form (POST /api/contact)", False, str(e))
             return False
 
-    def test_available_slots(self):
-        """Test available appointment slots"""
+    def test_appointments(self):
+        """Test appointment booking"""
         try:
-            response = requests.get(f"{self.api_url}/available-slots?service_type=visa", timeout=10)
+            timestamp = datetime.now().strftime("%H%M%S")
+            tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+            
+            appointment_data = {
+                "date": tomorrow,
+                "time": "10:00",
+                "service_id": "visa",
+                "client_name": f"Giuseppe Verdi {timestamp}",
+                "client_email": f"giuseppe.verdi{timestamp}@example.com",
+                "client_phone": f"+39 123 456 {timestamp[-3:]}",
+                "notes": "Appuntamento per visto turistico"
+            }
+            
+            response = requests.post(
+                f"{self.api_url}/appointments",
+                json=appointment_data,
+                timeout=10
+            )
+            
             success = response.status_code == 200
             details = f"Status: {response.status_code}"
             
             if success:
-                slots = response.json()
-                if isinstance(slots, dict):
-                    total_slots = sum(len(day_slots) for day_slots in slots.values())
-                    details += f", Available slots: {total_slots} across {len(slots)} dates"
-                else:
-                    details += f", Unexpected response format: {type(slots)}"
+                result = response.json()
+                self.test_appointment_id = result.get('appointment_id')
+                details += f", Appointment ID: {self.test_appointment_id}"
+                details += f", Status: {result.get('status')}"
             else:
                 try:
                     error_data = response.json()
@@ -173,64 +265,10 @@ class EmbassyAPITester:
                 except:
                     details += f", Response: {response.text[:200]}"
             
-            self.log_test("Available Slots (GET /api/available-slots)", success, details)
+            self.log_test("Create Appointment (POST /api/appointments)", success, details)
             return success
         except Exception as e:
-            self.log_test("Available Slots (GET /api/available-slots)", False, str(e))
-            return False
-
-    def test_analytics_overview(self):
-        """Test analytics overview endpoint"""
-        try:
-            response = requests.get(f"{self.api_url}/analytics/overview", timeout=10)
-            success = response.status_code == 200
-            details = f"Status: {response.status_code}"
-            
-            if success:
-                analytics = response.json()
-                if 'service_requests' in analytics and 'contacts' in analytics:
-                    sr = analytics['service_requests']
-                    contacts = analytics['contacts']
-                    details += f", Service requests: {sr.get('total', 0)}, Contacts: {contacts.get('total', 0)}"
-                else:
-                    details += f", Missing expected analytics sections"
-            else:
-                try:
-                    error_data = response.json()
-                    details += f", Error: {error_data}"
-                except:
-                    details += f", Response: {response.text[:200]}"
-            
-            self.log_test("Analytics Overview (GET /api/analytics/overview)", success, details)
-            return success
-        except Exception as e:
-            self.log_test("Analytics Overview (GET /api/analytics/overview)", False, str(e))
-            return False
-
-    def test_get_news(self):
-        """Test news endpoint"""
-        try:
-            # Test with different languages
-            languages = ['en', 'fr', 'it']
-            all_success = True
-            all_details = []
-            
-            for lang in languages:
-                response = requests.get(f"{self.api_url}/news?language={lang}&limit=5", timeout=10)
-                success = response.status_code == 200
-                
-                if success:
-                    news_items = response.json()
-                    all_details.append(f"{lang}: {len(news_items)} items")
-                else:
-                    all_success = False
-                    all_details.append(f"{lang}: Failed ({response.status_code})")
-            
-            details = f"Status checks: {', '.join(all_details)}"
-            self.log_test("Get News (GET /api/news)", all_success, details)
-            return all_success
-        except Exception as e:
-            self.log_test("Get News (GET /api/news)", False, str(e))
+            self.log_test("Create Appointment (POST /api/appointments)", False, str(e))
             return False
 
     def test_admin_login(self):
@@ -254,7 +292,8 @@ class EmbassyAPITester:
                 result = response.json()
                 self.admin_token = result.get('access_token')
                 details += f", Token received: {'Yes' if self.admin_token else 'No'}"
-                details += f", Token type: {result.get('token_type', 'Unknown')}"
+                user_info = result.get('user', {})
+                details += f", User: {user_info.get('username')}"
             else:
                 try:
                     error_data = response.json()
@@ -287,7 +326,8 @@ class EmbassyAPITester:
             
             if success:
                 dashboard = response.json()
-                details += f", Dashboard sections: {list(dashboard.keys())}"
+                stats = dashboard.get('stats', {})
+                details += f", Stats sections: {list(stats.keys())}"
             else:
                 try:
                     error_data = response.json()
@@ -301,16 +341,107 @@ class EmbassyAPITester:
             self.log_test("Admin Dashboard (GET /api/admin/dashboard)", False, str(e))
             return False
 
-    def test_admin_service_requests(self):
-        """Test admin service requests retrieval"""
+    def test_admin_appointments(self):
+        """Test admin appointments management"""
         if not self.admin_token:
-            self.log_test("Admin Service Requests (GET /api/admin/service-requests)", False, "No admin token available")
+            self.log_test("Admin Appointments (GET /api/admin/appointments)", False, "No admin token available")
             return False
         
         try:
             headers = {"Authorization": f"Bearer {self.admin_token}"}
+            
+            # Get appointments list
             response = requests.get(
-                f"{self.api_url}/admin/service-requests",
+                f"{self.api_url}/admin/appointments",
+                headers=headers,
+                timeout=10
+            )
+            
+            success = response.status_code == 200
+            details = f"List - Status: {response.status_code}"
+            
+            if success:
+                appointments = response.json()
+                details += f", Count: {len(appointments)}"
+                
+                # Test appointment status update if we have a test appointment
+                if self.test_appointment_id:
+                    status_response = requests.put(
+                        f"{self.api_url}/admin/appointments/{self.test_appointment_id}/status?action=confirm",
+                        headers=headers,
+                        timeout=10
+                    )
+                    details += f", Status update: {status_response.status_code}"
+                    
+                    # Test appointment reschedule
+                    new_date = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
+                    reschedule_response = requests.put(
+                        f"{self.api_url}/admin/appointments/{self.test_appointment_id}/reschedule?new_date={new_date}&new_time=14:00",
+                        headers=headers,
+                        timeout=10
+                    )
+                    details += f", Reschedule: {reschedule_response.status_code}"
+            
+            self.log_test("Admin Appointments Management", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Appointments Management", False, str(e))
+            return False
+
+    def test_admin_contacts(self):
+        """Test admin contacts management"""
+        if not self.admin_token:
+            self.log_test("Admin Contacts (GET /api/admin/contacts)", False, "No admin token available")
+            return False
+        
+        try:
+            headers = {"Authorization": f"Bearer {self.admin_token}"}
+            
+            # Get contacts list
+            response = requests.get(
+                f"{self.api_url}/admin/contacts",
+                headers=headers,
+                timeout=10
+            )
+            
+            success = response.status_code == 200
+            details = f"List - Status: {response.status_code}"
+            
+            if success:
+                contacts = response.json()
+                details += f", Count: {len(contacts)}"
+                
+                # Test contact status update if we have contacts
+                if contacts:
+                    contact_id = contacts[0].get('id')
+                    if contact_id:
+                        update_data = {"status": "in_progress"}
+                        update_response = requests.put(
+                            f"{self.api_url}/admin/contacts/{contact_id}",
+                            headers=headers,
+                            json=update_data,
+                            timeout=10
+                        )
+                        details += f", Status update: {update_response.status_code}"
+            
+            self.log_test("Admin Contacts Management", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Contacts Management", False, str(e))
+            return False
+
+    def test_admin_news(self):
+        """Test admin news management"""
+        if not self.admin_token:
+            self.log_test("Admin News (GET /api/admin/news)", False, "No admin token available")
+            return False
+        
+        try:
+            headers = {"Authorization": f"Bearer {self.admin_token}"}
+            
+            # Get admin news list
+            response = requests.get(
+                f"{self.api_url}/admin/news",
                 headers=headers,
                 timeout=10
             )
@@ -319,25 +450,22 @@ class EmbassyAPITester:
             details = f"Status: {response.status_code}"
             
             if success:
-                requests_data = response.json()
-                details += f", Service requests count: {len(requests_data)}"
-                # Check if our test request is in the list
-                if self.test_service_request_id:
-                    found_test_request = any(
-                        req.get('id') == self.test_service_request_id for req in requests_data
-                    )
-                    details += f", Test request found: {found_test_request}"
-            else:
-                try:
-                    error_data = response.json()
-                    details += f", Error: {error_data}"
-                except:
-                    details += f", Response: {response.text[:200]}"
+                news_items = response.json()
+                details += f", News count: {len(news_items)}"
+                
+                # Verify seeded news exists
+                seeded_slugs = ["amelioration-services-consulaires-2025", "sommet-economique-congo-italie-2025"]
+                found_seeded = []
+                for item in news_items:
+                    if item.get('slug') in seeded_slugs:
+                        found_seeded.append(item.get('slug'))
+                
+                details += f", Seeded news found: {len(found_seeded)}/{len(seeded_slugs)}"
             
-            self.log_test("Admin Service Requests (GET /api/admin/service-requests)", success, details)
+            self.log_test("Admin News Management", success, details)
             return success
         except Exception as e:
-            self.log_test("Admin Service Requests (GET /api/admin/service-requests)", False, str(e))
+            self.log_test("Admin News Management", False, str(e))
             return False
 
     def run_all_tests(self):
@@ -346,19 +474,27 @@ class EmbassyAPITester:
         print(f"🌐 Testing against: {self.base_url}")
         print("=" * 60)
         
-        # Public endpoints
+        # 1. Health check
         self.test_health_check()
-        self.test_get_services()
-        self.test_create_service_request()
-        self.test_available_slots()
-        self.test_get_news()
-        self.test_contact_form()
-        self.test_analytics_overview()
         
-        # Admin endpoints
+        # 2. Public endpoints
+        self.test_get_services()
+        self.test_get_news()
+        self.test_get_news_detail()
+        self.test_get_tourism_attractions()
+        
+        # 3. Contact submission (including spam test)
+        self.test_contact_form()
+        
+        # 4. Appointments
+        self.test_appointments()
+        
+        # 5. Admin authentication and endpoints
         if self.test_admin_login():
             self.test_admin_dashboard()
-            self.test_admin_service_requests()
+            self.test_admin_appointments()
+            self.test_admin_contacts()
+            self.test_admin_news()
         
         # Summary
         print("=" * 60)
