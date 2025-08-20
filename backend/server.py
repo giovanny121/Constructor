@@ -810,6 +810,61 @@ async def get_admin_appointments(
     
     return appointments
 
+@api_router.put("/admin/appointments/{appointment_id}/status")
+async def update_appointment_status(
+    appointment_id: str,
+    action: str = "confirm",  # confirm, complete, cancel, no_show, reject
+    notes: Optional[str] = None,
+    admin: str = Depends(get_current_admin)
+):
+    valid_actions = {
+        "confirm": "confirmed",
+        "complete": "completed",
+        "cancel": "cancelled",
+        "no_show": "no_show",
+        "reject": "rejected"
+    }
+    if action not in valid_actions:
+        raise HTTPException(status_code=400, detail="Action invalide")
+
+    new_status = valid_actions[action]
+    result = await db.appointments.update_one(
+        {"id": appointment_id},
+        {"$set": {"status": new_status, "notes": notes, "updated_at": datetime.now(timezone.utc)}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Rendez-vous non trouvé")
+
+    await log_notification("appointment_status_changed", {
+        "appointment_id": appointment_id,
+        "status": new_status,
+        "by": admin
+    })
+    return {"message": "Statut mis à jour", "status": new_status}
+
+@api_router.put("/admin/appointments/{appointment_id}/reschedule")
+async def reschedule_appointment(
+    appointment_id: str,
+    new_date: str,
+    new_time: str,
+    reason: Optional[str] = None,
+    admin: str = Depends(get_current_admin)
+):
+    result = await db.appointments.update_one(
+        {"id": appointment_id},
+        {"$set": {"date": new_date, "time": new_time, "notes": reason, "status": "scheduled", "updated_at": datetime.now(timezone.utc)}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Rendez-vous non trouvé")
+
+    await log_notification("appointment_rescheduled", {
+        "appointment_id": appointment_id,
+        "new_date": new_date,
+        "new_time": new_time,
+        "by": admin
+    })
+    return {"message": "Rendez-vous reprogrammé"}
+
 @api_router.get("/admin/calendar/{year}/{month}")
 async def get_calendar_data(year: int, month: int, admin: str = Depends(get_current_admin)):
     # Get appointments for the month
