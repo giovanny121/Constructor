@@ -443,7 +443,10 @@ const AdminDashboard = ({ user, onLogout }) => {
             accept="image/*,video/*,.pdf,.doc,.docx"
             onChange={(e) => {
               if (e.target.files[0]) {
-                handleFileUpload(e.target.files[0], 'general');
+                const albumSel = document.getElementById('albumSelect');
+                const album = albumSel ? albumSel.value : 'general';
+                const alt = { fr: document.getElementById('altFr')?.value || '', en: document.getElementById('altEn')?.value || '', it: document.getElementById('altIt')?.value || '' };
+                handleFileUpload(e.target.files[0], 'general', album, alt);
               }
             }}
           />
