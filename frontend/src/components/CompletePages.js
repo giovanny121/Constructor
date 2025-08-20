@@ -450,6 +450,58 @@ export const ContactPage = () => {
           </Card>
         </div>
       </div>
+
+      {/* Public Booking Widget */}
+      <div className="py-10">
+        <Card>
+          <CardHeader>
+            <CardTitle>Prendre un Rendez-vous</CardTitle>
+            <CardDescription>Choisissez un service, une date, puis un créneau disponible</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={bookAppointment} className="grid gap-4">
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">Service</label>
+                  <select className="embassy-select w-full" value={selService} onChange={(e)=>setSelService(e.target.value)}>
+                    {services.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Date</label>
+                  <Input type="date" value={date} onChange={(e)=>setDate(e.target.value)} />
+                </div>
+              </div>
+              <div>
+                <div className="mb-2 text-sm text-gray-600">Créneaux disponibles</div>
+                <div className="flex flex-wrap gap-2">
+                  {slots.length === 0 ? <span>Aucun créneau pour cette date.</span> : slots.map(t => (
+                    <Button key={t} type="button" variant={selTime===t?"default":"outline"} onClick={()=>setSelTime(t)}>{t}</Button>
+                  ))}
+                </div>
+              </div>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">Nom complet</label>
+                  <Input value={booking.full_name} onChange={(e)=>setBooking({...booking, full_name:e.target.value})} required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Email</label>
+                  <Input type="email" value={booking.email} onChange={(e)=>setBooking({...booking, email:e.target.value})} required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Téléphone</label>
+                  <Input value={booking.phone} onChange={(e)=>setBooking({...booking, phone:e.target.value})} />
+                </div>
+              </div>
+              <div>
+                <Button type="submit">Réserver</Button>
+              </div>
+              {bookingMsg && <div className={`form-message ${bookingMsg.ok? 'success':'error'}`}>{bookingMsg.msg}</div>}
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };
