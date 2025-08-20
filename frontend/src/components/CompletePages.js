@@ -48,7 +48,7 @@ export const NewsPage = () => {
             <SelectValue placeholder="Toutes catégories" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Toutes catégories</SelectItem>
+            <SelectItem value="all">Toutes catégories</SelectItem>
             <SelectItem value="annonce">Annonces</SelectItem>
             <SelectItem value="diplomatique">Diplomatique</SelectItem>
             <SelectItem value="culturel">Culturel</SelectItem>
