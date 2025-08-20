@@ -146,6 +146,20 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: News endpoints working after fixing title format compatibility. GET /api/news (200) with language/featured params. GET /api/news/{slug_or_id} (200) for both slug and ID. Tourism attractions (200) with language/category filters. Admin news management (200) functional."
+  - task: "Media endpoints and admin media management with EmbassyService appointment_duration_minutes"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Added GET /api/media with album/category/file_type filters, admin media PUT/DELETE operations, EmbassyService model with appointment_duration_minutes field."
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED: GET /api/media?album=home_hero returns list (may be empty if no seed). Admin media PUT/DELETE working with proper token authentication. EmbassyService model includes appointment_duration_minutes field and admin service CRUD persists it correctly (tested 45 minutes). Tourism attractions still returns seeded items. All previous endpoints continue working."
 frontend:
   - task: "Complete News list and detail pages"
     implemented: true
