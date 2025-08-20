@@ -849,6 +849,84 @@ async def update_contact(contact_id: str, update: Dict[str, Any], admin: str = D
     await log_notification("contact_updated", {"contact_id": contact_id, "update": update, "by": admin})
     return {"message": "Message mis à jour"}
 
+# Content Management (Admin)
+@api_router.get("/admin/content")
+async def admin_list_content(section: Optional[str] = None, admin: str = Depends(get_current_admin)):
+    query = {}
+    if section:
+        query["section"] = section
+    items = await db.embassy_content.find(query).sort("order", 1).to_list(200)
+    for it in items:
+        if "_id" in it:
+            del it["_id"]
+    return items
+
+@api_router.post("/admin/content")
+async def admin_create_content(item: EmbassyContent, admin: str = Depends(get_current_admin)):
+    item_dict = item.dict()
+    await db.embassy_content.insert_one(item_dict)
+    return {"message": "Contenu créé", "id": item.id}
+
+@api_router.put("/admin/content/{content_id}")
+async def admin_update_content(content_id: str, update: Dict[str, Any], admin: str = Depends(get_current_admin)):
+    update["updated_at"] = datetime.now(timezone.utc)
+    result = await db.embassy_content.update_one({"id": content_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Contenu non trouvé")
+    return {"message": "Contenu mis à jour"}
+
+# Tourism Management (Admin)
+@api_router.get("/admin/tourism")
+async def admin_list_tourism(admin: str = Depends(get_current_admin)):
+    items = await db.tourism_attractions.find().sort("order", 1).to_list(200)
+    for it in items:
+        if "_id" in it:
+            del it["_id"]
+    return items
+
+@api_router.post("/admin/tourism")
+async def admin_create_tourism(item: TourismAttraction, admin: str = Depends(get_current_admin)):
+    await db.tourism_attractions.insert_one(item.dict())
+    return {"message": "Attraction créée", "id": item.id}
+
+@api_router.put("/admin/tourism/{attraction_id}")
+async def admin_update_tourism(attraction_id: str, item: TourismAttraction, admin: str = Depends(get_current_admin)):
+    result = await db.tourism_attractions.update_one({"id": attraction_id}, {"$set": item.dict()})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Attraction non trouvée")
+    return {"message": "Attraction mise à jour"}
+
+@api_router.delete("/admin/tourism/{attraction_id}")
+async def admin_delete_tourism(attraction_id: str, admin: str = Depends(get_current_admin)):
+    result = await db.tourism_attractions.delete_one({"id": attraction_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Attraction non trouvée")
+    return {"message": "Attraction supprimée"}
+
+# Calendar blocks (Admin)
+@api_router.get("/admin/calendar/blocks")
+async def list_calendar_blocks(month: Optional[str] = None, admin: str = Depends(get_current_admin)):
+    query = {}
+    if month:
+        query["date"] = {"$regex": f"^{month}"}
+    items = await db.calendar_blocks.find(query).to_list(200)
+    for it in items:
+        if "_id" in it:
+            del it["_id"]
+    return items
+
+@api_router.post("/admin/calendar/blocks")
+async def create_calendar_block(block: CalendarBlock, admin: str = Depends(get_current_admin)):
+    await db.calendar_blocks.insert_one(block.dict())
+    return {"message": "Jour bloqué", "id": block.id}
+
+@api_router.delete("/admin/calendar/blocks/{block_id}")
+async def delete_calendar_block(block_id: str, admin: str = Depends(get_current_admin)):
+    result = await db.calendar_blocks.delete_one({"id": block_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Bloc non trouvé")
+    return {"message": "Bloc supprimé"}
+
 # Media Management
 @api_router.post("/admin/media/upload")
 async def upload_media(
