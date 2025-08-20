@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import uuid
 
 class EmbassyAPITester:
-    def __init__(self, base_url="https://congo-diplomatic.preview.emergentagent.com"):
+    def __init__(self, base_url="https://drc-italy-portal.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.admin_token = None
