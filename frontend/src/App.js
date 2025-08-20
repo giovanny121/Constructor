@@ -217,7 +217,7 @@ const Header = () => {
               className={`nav-link ${location.pathname.startsWith('/news') ? 'active' : ''}`}
             >
               <Newspaper className="h-4 w-4" />
-              Actualités
+              {t('news')}
             </Link>
             <Link 
               to="/contact" 
