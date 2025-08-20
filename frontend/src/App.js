@@ -298,6 +298,27 @@ const Header = () => {
 
 // HomePage Component
 const HomePage = () => {
+const HomeHeroFromMedia = () => {
+  const [heroUrl, setHeroUrl] = React.useState(null);
+  React.useEffect(() => {
+    const loadHero = async () => {
+      try {
+        const res = await axios.get(`${API}/media?album=home_hero&file_type=image`);
+        const list = res.data || [];
+        const featured = list.find(i => i.featured) || list[0];
+        setHeroUrl(featured ? (featured.file_url.startsWith('http') ? featured.file_url : `${BACKEND_URL}${featured.file_url}`) : null);
+      } catch (e) {
+        setHeroUrl(null);
+      }
+    };
+    loadHero();
+  }, []);
+  if (!heroUrl) return null;
+  return (
+    <img src={heroUrl} alt="Bannière Accueil" className="hero-image" />
+  );
+};
+
   const { language, t } = useLanguage();
   
   return (
