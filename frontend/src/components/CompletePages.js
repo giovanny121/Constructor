@@ -141,7 +141,7 @@ export const NewsDetailPage = () => {
 export const TourismPage = () => {
   const { language } = useLanguage();
   const [items, setItems] = useState([]);
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { fetchData(); }, [language, category]);
