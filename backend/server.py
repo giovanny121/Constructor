@@ -137,6 +137,10 @@ class MediaFile(BaseModel):
     mime_type: str
     file_size: int
     category: str = "general"  # embassy_activities, tourism, documents, ambassador, news
+    album: str = "general"  # e.g., home_hero, home_activities, ambassador, tourism_nature, documents
+    featured: bool = False
+    order: int = 0
+    sections: List[str] = []  # sections/pages assigned to
     alt_text: Dict[str, str] = {"fr": "", "en": "", "it": ""}
     caption: Dict[str, str] = {"fr": "", "en": "", "it": ""}
     uploaded_by: str
