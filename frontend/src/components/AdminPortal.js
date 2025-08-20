@@ -489,6 +489,13 @@ const AdminDashboard = ({ user, onLogout }) => {
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [editing, setEditing] = useState(null);
+    const currentLanguage = (typeof window !== 'undefined' && localStorage.getItem('siteLanguage')) || 'fr';
+    const pickText = (val) => {
+      if (!val) return '';
+      if (typeof val === 'string') return val;
+      if (typeof val === 'object') return val[currentLanguage] || val.fr || Object.values(val)[0] || '';
+      return String(val);
+    };
 
     const token = localStorage.getItem('adminToken');
     const headers = { Authorization: `Bearer ${token}` };
@@ -505,8 +512,19 @@ const AdminDashboard = ({ user, onLogout }) => {
 
     useEffect(() => { load(); }, []);
 
-    const createNews = async (data) => {
-      await axios.post(`${API}/admin/news`, data, { headers });
+    const saveNews = async (data) => {
+      // Normalize to multilingual structure
+      const normalize = (v) => (typeof v === 'object' ? v : { fr: v || '', en: v || '', it: v || '' });
+      const payload = {
+        ...data,
+        title: normalize(data.title),
+        excerpt: normalize(data.excerpt),
+        content: normalize(data.content),
+        status: data.status || 'published',
+        slug: data.slug || (pickText(data.title).toLowerCase().replace(/\s+/g, '-').slice(0,60) || `article-${Date.now()}`)
+      };
+      if (data.id) await axios.put(`${API}/admin/news/${data.id}`, payload, { headers });
+      else await axios.post(`${API}/admin/news`, payload, { headers });
       await load();
       setEditing(null);
     };
@@ -515,7 +533,7 @@ const AdminDashboard = ({ user, onLogout }) => {
       <div className="p-6">
         <div className="management-header">
           <h2 className="management-title">Actualités</h2>
-          <Button onClick={() => setEditing({})}>Nouveau</Button>
+          <Button onClick={() => setEditing({ title: {fr:'',en:'',it:''}, excerpt:{fr:'',en:'',it:''}, content:{fr:'',en:'',it:''} })}>Nouveau</Button>
         </div>
 
         {loading ? (
@@ -526,8 +544,8 @@ const AdminDashboard = ({ user, onLogout }) => {
           <div className="grid gap-4">
             {items.map((item) => (
               <Card key={item.id} className="p-4">
-                <h3 className="font-bold">{item.title}</h3>
-                <p className="text-sm text-gray-600">{item.excerpt}</p>
+                <h3 className="font-bold">{pickText(item.title)}</h3>
+                <p className="text-sm text-gray-600">{pickText(item.excerpt)}</p>
                 <Button size="sm" onClick={() => setEditing(item)}>Modifier</Button>
               </Card>
             ))}
@@ -541,26 +559,63 @@ const AdminDashboard = ({ user, onLogout }) => {
                 <CardTitle>{editing.id ? 'Modifier' : 'Nouveau'} Article</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <Input 
-                    placeholder="Titre" 
-                    defaultValue={editing.title || ''} 
-                    onChange={(e) => setEditing({...editing, title: e.target.value})}
-                  />
-                  <Input 
-                    placeholder="Extrait" 
-                    defaultValue={editing.excerpt || ''} 
-                    onChange={(e) => setEditing({...editing, excerpt: e.target.value})}
-                  />
-                  <Textarea 
-                    placeholder="Contenu" 
-                    defaultValue={editing.content || ''} 
-                    onChange={(e) => setEditing({...editing, content: e.target.value})}
-                    rows={6}
-                  />
+                <div className="space-y-6">
+                  <div>
+                    <h4 className="mb-2 font-semibold">Titres</h4>
+                    {['fr','en','it'].map((lng) => (
+                      <div className="mb-2" key={`t-${lng}`}>
+                        <label className="form-label">Titre ({lng.toUpperCase()})</label>
+                        <Input 
+                          value={(typeof editing.title === 'object' ? editing.title?.[lng] : editing.title) || ''}
+                          onChange={(e) => setEditing((prev) => ({...prev, title: typeof prev.title==='object' ? {...prev.title, [lng]: e.target.value} : { fr: e.target.value, en: e.target.value, it: e.target.value }}))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <h4 className="mb-2 font-semibold">Extraits</h4>
+                    {['fr','en','it'].map((lng) => (
+                      <div className="mb-2" key={`e-${lng}`}>
+                        <label className="form-label">Extrait ({lng.toUpperCase()})</label>
+                        <Input 
+                          value={(typeof editing.excerpt === 'object' ? editing.excerpt?.[lng] : editing.excerpt) || ''}
+                          onChange={(e) => setEditing((prev) => ({...prev, excerpt: typeof prev.excerpt==='object' ? {...prev.excerpt, [lng]: e.target.value} : { fr: e.target.value, en: e.target.value, it: e.target.value }}))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <h4 className="mb-2 font-semibold">Contenus</h4>
+                    {['fr','en','it'].map((lng) => (
+                      <div className="mb-2" key={`c-${lng}`}>
+                        <label className="form-label">Contenu ({lng.toUpperCase()})</label>
+                        <Textarea 
+                          rows={5}
+                          value={(typeof editing.content === 'object' ? editing.content?.[lng] : editing.content) || ''}
+                          onChange={(e) => setEditing((prev) => ({...prev, content: typeof prev.content==='object' ? {...prev.content, [lng]: e.target.value} : { fr: e.target.value, en: e.target.value, it: e.target.value }}))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="form-grid">
+                    <div className="form-group">
+                      <label className="form-label">Slug</label>
+                      <Input value={editing.slug || ''} onChange={(e)=>setEditing(prev=>({...prev, slug: e.target.value}))} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Statut</label>
+                      <Select value={editing.status || 'published'} onValueChange={(v)=>setEditing(prev=>({...prev, status: v}))}>
+                        <SelectTrigger className="embassy-select"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="draft">Brouillon</SelectItem>
+                          <SelectItem value="published">Publié</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                   <div className="flex gap-2">
                     <Button onClick={() => setEditing(null)} variant="outline">Annuler</Button>
-                    <Button onClick={() => createNews(editing)}>Sauvegarder</Button>
+                    <Button onClick={() => saveNews(editing)}>Sauvegarder</Button>
                   </div>
                 </div>
               </CardContent>
