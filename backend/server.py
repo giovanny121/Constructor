@@ -996,6 +996,15 @@ async def get_calendar_data(year: int, month: int, admin: str = Depends(get_curr
 # Include router
 app.include_router(api_router)
 
+# Health check
+@app.get("/api/health")
+async def health():
+    try:
+        await db.embassy_services.count_documents({})
+        return {"status": "ok"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
