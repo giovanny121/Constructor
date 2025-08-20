@@ -165,6 +165,8 @@ class EmbassyContent(BaseModel):
     title: Dict[str, str]
     content: Dict[str, str]
     images: List[str] = []
+    link_url: Optional[str] = None
+    link_external: bool = False
     active: bool = True
     order: int = 0
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
