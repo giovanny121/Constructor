@@ -72,24 +72,23 @@ class EmbassyAPITester:
             self.log_test("Get Embassy Services (GET /api/services)", False, str(e))
             return False
 
-    def test_create_appointment(self):
-        """Test appointment creation"""
+    def test_create_service_request(self):
+        """Test service request creation"""
         try:
             # Generate unique test data
             timestamp = datetime.now().strftime("%H%M%S")
             test_data = {
+                "service_type": "visa",
                 "full_name": f"Test User {timestamp}",
                 "email": f"test{timestamp}@example.com",
                 "phone": f"+39 123 456 {timestamp[-3:]}",
-                "service_type": "visa",
-                "preferred_date": (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d"),
-                "preferred_time": "10:00",
-                "message": "Test appointment booking",
-                "language": "en"
+                "nationality": "Italian",
+                "passport_number": f"IT{timestamp}789",
+                "purpose": "Tourism to Democratic Republic of Congo"
             }
             
             response = requests.post(
-                f"{self.api_url}/appointments", 
+                f"{self.api_url}/service-requests", 
                 json=test_data,
                 timeout=10
             )
@@ -99,9 +98,9 @@ class EmbassyAPITester:
             
             if success:
                 result = response.json()
-                self.test_appointment_id = result.get('appointment_id')
-                details += f", Appointment ID: {self.test_appointment_id}"
-                details += f", Message: {result.get('message', 'No message')}"
+                self.test_service_request_id = result.get('request_id')
+                ref_number = result.get('reference_number')
+                details += f", Reference: {ref_number}, Request ID: {self.test_service_request_id}"
             else:
                 try:
                     error_data = response.json()
@@ -109,10 +108,10 @@ class EmbassyAPITester:
                 except:
                     details += f", Response: {response.text[:200]}"
             
-            self.log_test("Create Appointment (POST /api/appointments)", success, details)
+            self.log_test("Create Service Request (POST /api/service-requests)", success, details)
             return success
         except Exception as e:
-            self.log_test("Create Appointment (POST /api/appointments)", False, str(e))
+            self.log_test("Create Service Request (POST /api/service-requests)", False, str(e))
             return False
 
     def test_contact_form(self):
