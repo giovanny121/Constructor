@@ -149,7 +149,7 @@ export const TourismPage = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const url = `${API}/tourism-attractions?language=${language}${category ? `&category=${category}` : ""}`;
+      const url = `${API}/tourism-attractions?language=${language}${category && category !== "all" ? `&category=${category}` : ""}`;
       const res = await axios.get(url);
       setItems(res.data || []);
     } catch (e) {
