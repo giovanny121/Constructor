@@ -859,21 +859,41 @@ async def get_news_detail(slug_or_id: str, language: str = "fr"):
         raise HTTPException(status_code=404, detail="Article non trouvé")
     if "_id" in article:
         del article["_id"]
+    
+    # Handle both string and dict titles for backward compatibility
+    title = article.get("title", "")
+    if isinstance(title, dict):
+        title_text = title.get(language, title.get("fr", ""))
+    else:
+        title_text = str(title)
+    
+    excerpt = article.get("excerpt", "")
+    if isinstance(excerpt, dict):
+        excerpt_text = excerpt.get(language, excerpt.get("fr", ""))
+    else:
+        excerpt_text = str(excerpt)
+    
+    content = article.get("content", "")
+    if isinstance(content, dict):
+        content_text = content.get(language, content.get("fr", ""))
+    else:
+        content_text = str(content)
+    
     return {
         "id": article["id"],
-        "title": article["title"].get(language, article["title"].get("fr", "")),
-        "slug": article["slug"],
-        "excerpt": article["excerpt"].get(language, article["excerpt"].get("fr", "")),
-        "content": article["content"].get(language, article["content"].get("fr", "")),
-        "author": article["author"],
-        "category": article["category"],
+        "title": title_text,
+        "slug": article.get("slug", ""),
+        "excerpt": excerpt_text,
+        "content": content_text,
+        "author": article.get("author", ""),
+        "category": article.get("category", ""),
         "tags": article.get("tags", []),
         "featured_image": article.get("featured_image"),
         "gallery": article.get("gallery", []),
-        "status": article["status"],
+        "status": article.get("status", "draft"),
         "featured": article.get("featured", False),
         "publish_date": article.get("publish_date"),
-        "created_at": article["created_at"],
+        "created_at": article.get("created_at"),
         "views": article.get("views", 0)
     }
 
