@@ -367,7 +367,7 @@ const AuthProvider = ({ children }) => {
 };
 
 // Hooks
-const useLanguage = () => {
+export const useLanguage = () => {
   const context = useContext(LanguageContext);
   if (!context) {
     throw new Error('useLanguage must be used within a LanguageProvider');
