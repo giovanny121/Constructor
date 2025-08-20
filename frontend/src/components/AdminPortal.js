@@ -543,10 +543,7 @@ const AdminDashboard = ({ user, onLogout }) => {
         </TabsContent>
 
         <TabsContent value="appointments">
-          <div className="coming-soon-admin">
-            <h3>Gestion des Rendez-vous</h3>
-            <p>Calendrier de gestion des rendez-vous en cours de développement...</p>
-          </div>
+          <AppointmentsTab />
         </TabsContent>
 
         <TabsContent value="contacts">
