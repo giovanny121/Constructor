@@ -213,6 +213,16 @@ const AdminDashboard = ({ user, onLogout }) => {
     }
   };
 
+  const updateMedia = async (mediaId, update) => {
+    try {
+      const token = localStorage.getItem('adminToken');
+      const headers = { Authorization: `Bearer ${token}` };
+      await axios.put(`${API}/admin/media/${mediaId}`, update, { headers });
+    } catch (e) {
+      console.error('Error updating media', e);
+    }
+  };
+
   const createOrUpdateNews = async (newsData) => {
     try {
       const token = localStorage.getItem('adminToken');
