@@ -58,7 +58,7 @@ class EmbassyAPITester:
                 details += f", Services count: {len(services)}"
                 # Verify expected services exist
                 service_ids = [s.get('id') for s in services]
-                expected_services = ['visa', 'passport', 'consular', 'emergency']
+                expected_services = ['visa', 'passport', 'consular', 'business', 'emergency', 'cultural']
                 missing_services = [s for s in expected_services if s not in service_ids]
                 if missing_services:
                     success = False
@@ -181,6 +181,36 @@ class EmbassyAPITester:
         except Exception as e:
             self.log_test("Available Slots (GET /api/available-slots)", False, str(e))
             return False
+
+    def test_analytics_overview(self):
+        """Test analytics overview endpoint"""
+        try:
+            response = requests.get(f"{self.api_url}/analytics/overview", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                analytics = response.json()
+                if 'service_requests' in analytics and 'contacts' in analytics:
+                    sr = analytics['service_requests']
+                    contacts = analytics['contacts']
+                    details += f", Service requests: {sr.get('total', 0)}, Contacts: {contacts.get('total', 0)}"
+                else:
+                    details += f", Missing expected analytics sections"
+            else:
+                try:
+                    error_data = response.json()
+                    details += f", Error: {error_data}"
+                except:
+                    details += f", Response: {response.text[:200]}"
+            
+            self.log_test("Analytics Overview (GET /api/analytics/overview)", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Analytics Overview (GET /api/analytics/overview)", False, str(e))
+            return False
+
+    def test_get_news(self):
         """Test news endpoint"""
         try:
             # Test with different languages
@@ -241,16 +271,16 @@ class EmbassyAPITester:
             self.log_test("Admin Login (POST /api/auth/login)", False, str(e))
             return False
 
-    def test_admin_get_appointments(self):
-        """Test admin appointments retrieval"""
+    def test_admin_dashboard(self):
+        """Test admin dashboard"""
         if not self.admin_token:
-            self.log_test("Admin Get Appointments (GET /api/admin/appointments)", False, "No admin token available")
+            self.log_test("Admin Dashboard (GET /api/admin/dashboard)", False, "No admin token available")
             return False
         
         try:
             headers = {"Authorization": f"Bearer {self.admin_token}"}
             response = requests.get(
-                f"{self.api_url}/admin/appointments",
+                f"{self.api_url}/admin/dashboard",
                 headers=headers,
                 timeout=10
             )
@@ -259,14 +289,47 @@ class EmbassyAPITester:
             details = f"Status: {response.status_code}"
             
             if success:
-                appointments = response.json()
-                details += f", Appointments count: {len(appointments)}"
-                # Check if our test appointment is in the list
-                if self.test_appointment_id:
-                    found_test_appointment = any(
-                        apt.get('id') == self.test_appointment_id for apt in appointments
+                dashboard = response.json()
+                details += f", Dashboard sections: {list(dashboard.keys())}"
+            else:
+                try:
+                    error_data = response.json()
+                    details += f", Error: {error_data}"
+                except:
+                    details += f", Response: {response.text[:200]}"
+            
+            self.log_test("Admin Dashboard (GET /api/admin/dashboard)", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Dashboard (GET /api/admin/dashboard)", False, str(e))
+            return False
+
+    def test_admin_service_requests(self):
+        """Test admin service requests retrieval"""
+        if not self.admin_token:
+            self.log_test("Admin Service Requests (GET /api/admin/service-requests)", False, "No admin token available")
+            return False
+        
+        try:
+            headers = {"Authorization": f"Bearer {self.admin_token}"}
+            response = requests.get(
+                f"{self.api_url}/admin/service-requests",
+                headers=headers,
+                timeout=10
+            )
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                requests_data = response.json()
+                details += f", Service requests count: {len(requests_data)}"
+                # Check if our test request is in the list
+                if self.test_service_request_id:
+                    found_test_request = any(
+                        req.get('id') == self.test_service_request_id for req in requests_data
                     )
-                    details += f", Test appointment found: {found_test_appointment}"
+                    details += f", Test request found: {found_test_request}"
             else:
                 try:
                     error_data = response.json()
@@ -274,83 +337,10 @@ class EmbassyAPITester:
                 except:
                     details += f", Response: {response.text[:200]}"
             
-            self.log_test("Admin Get Appointments (GET /api/admin/appointments)", success, details)
+            self.log_test("Admin Service Requests (GET /api/admin/service-requests)", success, details)
             return success
         except Exception as e:
-            self.log_test("Admin Get Appointments (GET /api/admin/appointments)", False, str(e))
-            return False
-
-    def test_admin_update_appointment(self):
-        """Test admin appointment update"""
-        if not self.admin_token or not self.test_appointment_id:
-            self.log_test("Admin Update Appointment (PUT /api/admin/appointments/{id})", False, 
-                         "No admin token or test appointment ID available")
-            return False
-        
-        try:
-            headers = {"Authorization": f"Bearer {self.admin_token}"}
-            update_data = {
-                "status": "approved",
-                "admin_notes": "Test approval from automated testing"
-            }
-            
-            response = requests.put(
-                f"{self.api_url}/admin/appointments/{self.test_appointment_id}",
-                json=update_data,
-                headers=headers,
-                timeout=10
-            )
-            
-            success = response.status_code == 200
-            details = f"Status: {response.status_code}"
-            
-            if success:
-                result = response.json()
-                details += f", Message: {result.get('message', 'No message')}"
-            else:
-                try:
-                    error_data = response.json()
-                    details += f", Error: {error_data}"
-                except:
-                    details += f", Response: {response.text[:200]}"
-            
-            self.log_test("Admin Update Appointment (PUT /api/admin/appointments/{id})", success, details)
-            return success
-        except Exception as e:
-            self.log_test("Admin Update Appointment (PUT /api/admin/appointments/{id})", False, str(e))
-            return False
-
-    def test_admin_get_contacts(self):
-        """Test admin contacts retrieval"""
-        if not self.admin_token:
-            self.log_test("Admin Get Contacts (GET /api/admin/contacts)", False, "No admin token available")
-            return False
-        
-        try:
-            headers = {"Authorization": f"Bearer {self.admin_token}"}
-            response = requests.get(
-                f"{self.api_url}/admin/contacts",
-                headers=headers,
-                timeout=10
-            )
-            
-            success = response.status_code == 200
-            details = f"Status: {response.status_code}"
-            
-            if success:
-                contacts = response.json()
-                details += f", Contacts count: {len(contacts)}"
-            else:
-                try:
-                    error_data = response.json()
-                    details += f", Error: {error_data}"
-                except:
-                    details += f", Response: {response.text[:200]}"
-            
-            self.log_test("Admin Get Contacts (GET /api/admin/contacts)", success, details)
-            return success
-        except Exception as e:
-            self.log_test("Admin Get Contacts (GET /api/admin/contacts)", False, str(e))
+            self.log_test("Admin Service Requests (GET /api/admin/service-requests)", False, str(e))
             return False
 
     def run_all_tests(self):
@@ -362,15 +352,16 @@ class EmbassyAPITester:
         # Public endpoints
         self.test_health_check()
         self.test_get_services()
+        self.test_create_service_request()
+        self.test_available_slots()
         self.test_get_news()
-        self.test_create_appointment()
         self.test_contact_form()
+        self.test_analytics_overview()
         
         # Admin endpoints
         if self.test_admin_login():
-            self.test_admin_get_appointments()
-            self.test_admin_update_appointment()
-            self.test_admin_get_contacts()
+            self.test_admin_dashboard()
+            self.test_admin_service_requests()
         
         # Summary
         print("=" * 60)
