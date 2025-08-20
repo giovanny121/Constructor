@@ -183,7 +183,7 @@ class EmbassyAPITester:
         try:
             credentials = {
                 "username": "admin",
-                "password": "embassy2024"
+                "password": "DRC2024Embassy!"
             }
             
             response = requests.post(
